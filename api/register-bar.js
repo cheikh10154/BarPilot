@@ -742,7 +742,7 @@ export default async function handler(req, res) {
           duplicateBlocked = true;
           console.log(`[Register Bar] Referral già esistente per ${normalizedEmail}. Nessun doppio bonus accreditato.`);
         } else {
-          // Registra referral attivo e commissione 50,00 € subito disponibile e prelevabile
+          // Registra referral in prova (14gg) e commissione 50,00 € in attesa (prelevabile dopo 14 giorni)
           const referralId = 'ref_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
           const referralPayload = {
             id: referralId,
@@ -753,7 +753,7 @@ export default async function handler(req, res) {
             referred_user_id: userId || null,
             referred_email: normalizedEmail,
             referred_vat: cleanVat || null,
-            status: 'active', // Attivo subito alla registrazione del bar
+            status: 'trial', // In attesa per 14 giorni dalla registrazione
             trial_start_date: now.toISOString(),
             trial_end_date: trialEnd.toISOString(),
             cancel_at_period_end: false,
@@ -774,10 +774,10 @@ export default async function handler(req, res) {
             bonus_type: 'registration',
             amount: 50.00,
             currency: 'EUR',
-            status: 'available', // Subito disponibile e prelevabile (50,00 €)
-            notes: 'Bonus 50,00 € accreditato e subito prelevabile per registrazione bar',
+            status: 'pending', // 50,00 € in attesa (incluso in Totale guadagnato, prelevabile dopo 14 giorni)
+            notes: 'Commissione 50,00 € in attesa (prelevabile dopo 14 giorni)',
             trial_end_date: trialEnd.toISOString(),
-            available_at: now.toISOString(),
+            available_at: trialEnd.toISOString(),
             created_at: now.toISOString(),
             updated_at: now.toISOString()
           };

@@ -664,15 +664,25 @@ async function evaluateReferralsLifecycle(referrals, commissions = []) {
         matchingComm.status = 'cancelled';
         matchingComm.notes = 'Bonus annullato';
       }
+    } else if (isTrialOngoing) {
+      // Primi 14 giorni: 50,00 € in attesa (conteggiati in Totale guadagnato, prelevabili dopo 14 giorni)
+      ref.status = 'trial';
+      if (matchingComm && matchingComm.status !== 'paid' && matchingComm.status !== 'cancelled') {
+        matchingComm.status = 'pending';
+        if (!matchingComm.amount || parseFloat(matchingComm.amount) === 10) {
+          matchingComm.amount = 50.00;
+        }
+        matchingComm.notes = 'Commissione 50,00 € in attesa (prelevabile dopo 14 giorni)';
+      }
     } else {
-      // REGOLA ATTUALE: chi fa registrare un bar ottiene subito 50,00 € disponibili e prelevabili
+      // Dopo 14 giorni dalla registrazione: 50,00 € disponibili e prelevabili
       ref.status = 'active';
       if (matchingComm && matchingComm.status !== 'paid' && matchingComm.status !== 'cancelled') {
         matchingComm.status = 'available';
         if (!matchingComm.amount || parseFloat(matchingComm.amount) === 10) {
           matchingComm.amount = 50.00;
         }
-        matchingComm.notes = 'Bonus 50,00 € accreditato e subito prelevabile';
+        matchingComm.notes = 'Commissione 50,00 € sbloccata e prelevabile (14 giorni trascorsi)';
       }
     }
 
@@ -704,11 +714,18 @@ async function evaluateReferralsLifecycle(referrals, commissions = []) {
   // Sincronizza anche eventuali commissioni che non avevano un matching referral diretto
   (commissions || []).forEach(c => {
     if (c.status === 'paid' || c.status === 'cancelled') return;
+    if (!c.amount || parseFloat(c.amount) === 10) {
+      c.amount = 50.00;
+    }
     const matchingRef = (referrals || []).find(r => r.id === c.referral_id || (r.referred_bar_id && r.referred_bar_id === c.bar_id));
     if (matchingRef && ['cancelled', 'expired'].includes(matchingRef.status)) {
       c.status = 'cancelled';
     } else {
-      c.status = 'available';
+      const refStartMs = new Date(matchingRef?.trial_start_date || matchingRef?.registered_at || matchingRef?.created_at || c.created_at || nowMs).getTime();
+      const refEndMs = (matchingRef?.trial_end_date || c.trial_end_date)
+        ? new Date(matchingRef?.trial_end_date || c.trial_end_date).getTime()
+        : (refStartMs + 14 * 24 * 3600 * 1000);
+      c.status = nowMs < refEndMs ? 'pending' : 'available';
     }
   });
 }
@@ -1876,7 +1893,67 @@ async function handleUserAffiliateRequest(req, res) {
         }
       }
 
-      // Valuta lo stato reale dei referral rispetto ai 14 giorni di prova e pagamenti Stripe
+      // Integra eventuali bar registrati con questo codice in public.bars (anche se affiliate_referrals non esiste)
+      try {
+        const barsByCodeRes = await supabaseFetch(`bars?invite_code=ilike.${encodeURIComponent(permanentCode)}&order=created_at.desc`);
+        if (barsByCodeRes.ok) {
+          const matchedBars = await barsByCodeRes.json();
+          if (Array.isArray(matchedBars) && matchedBars.length > 0) {
+            matchedBars.forEach(b => {
+              const bEmail = (b.email || '').trim().toLowerCase();
+              const alreadyInRefs = referrals.some(r =>
+                (r.referred_bar_id && r.referred_bar_id === b.id) ||
+                (bEmail && (r.referred_email || '').trim().toLowerCase() === bEmail)
+              );
+              if (!alreadyInRefs) {
+                const regAt = b.created_at || new Date().toISOString();
+                const tEnd = new Date(new Date(regAt).getTime() + 14 * 24 * 3600 * 1000).toISOString();
+                referrals.push({
+                  id: 'ref_bar_' + String(b.id || '').slice(0, 12),
+                  affiliate_id: affiliate.id,
+                  affiliate_code: permanentCode,
+                  referred_bar_id: b.id,
+                  referred_bar_name: b.bar_name || b.name || 'Bar Affiliato',
+                  referred_email: bEmail,
+                  status: 'trial',
+                  trial_start_date: regAt,
+                  trial_end_date: tEnd,
+                  bonus_amount: 50.00,
+                  registered_at: regAt,
+                  created_at: regAt
+                });
+              }
+            });
+          }
+        }
+      } catch (_) {}
+
+      // Assicura che ogni bar iscritto abbia la sua commissione da 50,00 €
+      referrals.forEach(r => {
+        if (r.fraud_flag || r.status === 'cancelled') return;
+        const hasComm = commissions.some(c =>
+          c.referral_id === r.id || (r.referred_bar_id && c.bar_id === r.referred_bar_id)
+        );
+        if (!hasComm) {
+          const regAt = r.trial_start_date || r.registered_at || r.created_at || new Date().toISOString();
+          const tEnd = r.trial_end_date || new Date(new Date(regAt).getTime() + 14 * 24 * 3600 * 1000).toISOString();
+          commissions.push({
+            id: 'comm_' + r.id,
+            affiliate_id: affiliate.id,
+            affiliate_code: permanentCode,
+            referral_id: r.id,
+            bar_id: r.referred_bar_id || r.id,
+            bar_name: r.referred_bar_name || 'Bar Affiliato',
+            amount: parseFloat(r.bonus_amount) || 50.00,
+            currency: 'EUR',
+            status: 'pending',
+            trial_end_date: tEnd,
+            created_at: regAt
+          });
+        }
+      });
+
+      // Valuta lo stato reale dei referral rispetto ai 14 giorni di prova (in attesa -> prelevabile dopo 14gg)
       await evaluateReferralsLifecycle(referrals, commissions);
 
       let withdrawals = [];
@@ -1953,7 +2030,7 @@ async function handleUserAffiliateRequest(req, res) {
       // Storico completo combinato (anche eventuali referral senza commissione ancora visibile)
       const historyRows = referrals.map(r => {
         const comm = commissions.find(c => c.referral_id === r.id || (r.referred_bar_id && c.bar_id === r.referred_bar_id));
-        const defaultStatus = ['cancelled', 'expired'].includes(r.status) ? 'cancelled' : 'available';
+        const defaultStatus = ['cancelled', 'expired'].includes(r.status) ? 'cancelled' : (r.status === 'active' ? 'available' : 'pending');
         const commStatus = comm ? comm.status : (r.fraud_flag ? 'cancelled' : defaultStatus);
         const bonusAmt = comm ? parseFloat(comm.amount || 50.00) : parseFloat(r.bonus_amount || 50.00);
         return {

@@ -4098,7 +4098,7 @@
           })
           .on("postgres_changes", { event: "*", schema: "public", table: "affiliate_referrals", filter: `affiliate_id=eq.${affiliateId}` }, (payload) => {
             if (payload.eventType === "INSERT") {
-              showToast("🎉", "Nuovo bar registrato con il tuo codice! Hai ricevuto 50,00 € subito disponibili e prelevabili.");
+              showToast("🎉", "Nuovo bar registrato con il tuo codice! +50,00 € aggiunti in attesa (prelevabili dopo 14 giorni).");
             }
             fetchAffiliationsData();
           })
