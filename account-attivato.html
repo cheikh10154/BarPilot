@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Attivato con Successo | BarPilot</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="/assets/images/barpilot-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070B14;
+      --bg-card: #111827;
+      --border: rgba(255, 255, 255, 0.1);
+      --primary: #FF8A24;
+      --primary-hover: #E67612;
+      --success: #10B981;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top center, rgba(16, 185, 129, 0.14), transparent 55%), var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-card);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 24px;
+      padding: 36px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    .badge-icon {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 20px;
+      border-radius: 22px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.22);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .subtitle strong {
+      color: var(--text-main);
+    }
+
+    .countdown-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px;
+      margin-bottom: 22px;
+    }
+
+    .countdown-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .countdown-timer {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--success);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      margin-bottom: 12px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10B981, #FF8A24);
+      border-radius: 999px;
+      transition: width 1s linear;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge-icon">✅</div>
+    <h1>Account attivato con successo!</h1>
+    <p class="subtitle" id="activatedSubtitle">
+      Il tuo indirizzo email è stato confermato correttamente. Il tuo account BarPilot è pronto.
+    </p>
+
+    <div class="countdown-box">
+      <div class="countdown-label">Reindirizzamento automatico alla dashboard tra:</div>
+      <div class="countdown-timer" id="countdownTimer">01:00</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <a href="/app#view-dashboard" id="btnGoDashboard" class="btn-primary">
+      Vai subito alla Dashboard →
+    </a>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://cprxxxlgaofopmogeuer.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwcnh4eGxnYW9mb3Btb2dldWVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzg1OTQsImV4cCI6MjEwODQxNDU5NH0.wuB9OUgmYo8n1xeJsGl-YpyzVRwg8Sr4k3XAKaYltRI";
+
+    let targetDashboardUrl = "https://www.barpilot.eu/app#view-dashboard";
+
+    async function hydrateConfirmedSession() {
+      const hashStr = (window.location.hash || "").replace(/^#/, "");
+      const searchStr = (window.location.search || "").replace(/^\?/, "");
+      const hashParams = new URLSearchParams(hashStr);
+      const queryParams = new URLSearchParams(searchStr);
+
+      let accessToken = hashParams.get("access_token") || queryParams.get("access_token") || "";
+      let refreshToken = hashParams.get("refresh_token") || queryParams.get("refresh_token") || "";
+
+      const tokenHash = queryParams.get("token_hash");
+      if (!accessToken && tokenHash) {
+        try {
+          const vRes = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "apikey": SUPABASE_ANON_KEY },
+            body: JSON.stringify({ token_hash: tokenHash, type: queryParams.get("type") || "signup" })
+          });
+          if (vRes.ok) {
+            const vData = await vRes.json();
+            accessToken = vData.access_token || "";
+            refreshToken = vData.refresh_token || "";
+          }
+        } catch (_) {}
+      }
+
+      if (window.history && window.history.replaceState && (hashStr || searchStr)) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+
+      if (queryParams.get("from") === "affiliazioni") {
+        targetDashboardUrl = "https://www.barpilot.eu/app/affiliazioni";
+      }
+
+      if (accessToken) {
+        try {
+          const uRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+            headers: {
+              "apikey": SUPABASE_ANON_KEY,
+              "Authorization": `Bearer ${accessToken}`
+            }
+          });
+          if (uRes.ok) {
+            const userObj = await uRes.json();
+            try {
+              localStorage.setItem("barpilot_supabase_session", JSON.stringify({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+                token_type: "bearer",
+                user: userObj
+              }));
+            } catch (_) {}
+
+            const meta = userObj.user_metadata || {};
+            const isAffiliate = (
+              meta.account_type === "affiliate" ||
+              meta.user_type === "affiliate" ||
+              meta.registered_from === "affiliazioni" ||
+              meta.is_affiliate === true
+            ) && !meta.is_bar && !meta.bar_name && !meta.barName;
+
+            if (isAffiliate) {
+              targetDashboardUrl = "https://www.barpilot.eu/app/affiliazioni";
+            } else {
+              targetDashboardUrl = "https://www.barpilot.eu/app#view-dashboard";
+            }
+
+            if (userObj.email) {
+              const sub = document.getElementById("activatedSubtitle");
+              if (sub) {
+                const safeEmail = userObj.email.replace(/[<>&"]/g, "");
+                sub.innerHTML = `L'indirizzo email <strong>${safeEmail}</strong> è stato confermato correttamente. Il tuo account BarPilot è attivo!`;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      const btn = document.getElementById("btnGoDashboard");
+      if (btn) btn.href = targetDashboardUrl;
+    }
+
+    function startOneMinuteCountdown() {
+      const totalSeconds = 60;
+      let remaining = totalSeconds;
+      const timerEl = document.getElementById("countdownTimer");
+      const progressEl = document.getElementById("progressFill");
+
+      function render() {
+        const mins = Math.floor(remaining / 60);
+        const secs = remaining % 60;
+        if (timerEl) {
+          timerEl.textContent = String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+        }
+        if (progressEl) {
+          progressEl.style.width = ((remaining / totalSeconds) * 100) + "%";
+        }
+      }
+
+      render();
+
+      const interval = setInterval(function () {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(interval);
+          remaining = 0;
+          render();
+          window.location.replace(targetDashboardUrl);
+          return;
+        }
+        render();
+      }, 1000);
+    }
+
+    hydrateConfirmedSession();
+    startOneMinuteCountdown();
+  </script>
+</body>
+</html>

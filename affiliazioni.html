@@ -2924,6 +2924,10 @@
               openNewPasswordModal();
               return;
             }
+            if (authType === "signup" || authType === "email") {
+              window.location.replace("https://www.barpilot.eu/account-attivato?from=affiliazioni" + hash);
+              return;
+            }
           }
         } catch (_) {}
       }

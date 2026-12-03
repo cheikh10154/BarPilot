@@ -29,6 +29,16 @@
   <script>
     (function() {
       try {
+        var search = window.location.search || "";
+        var hash = window.location.hash || "";
+        if (hash.indexOf("type=signup") !== -1 || search.indexOf("type=signup") !== -1 || hash.indexOf("type=email") !== -1 || search.indexOf("type=email") !== -1 || search.indexOf("confirmed=true") !== -1) {
+          window.location.replace("https://www.barpilot.eu/account-attivato" + search + hash);
+          return;
+        }
+        if (hash.indexOf("type=recovery") !== -1 || search.indexOf("type=recovery") !== -1) {
+          window.location.replace("https://www.barpilot.eu/reset-password" + search + hash);
+          return;
+        }
         const isLoggedOut = localStorage.getItem("barpilot_logged_out") === "true";
         const hasRealUser = Boolean(localStorage.getItem("barpilot_logged_user"));
         const isAuth = !isLoggedOut && hasRealUser && localStorage.getItem("barpilot_is_logged_in") === "true";

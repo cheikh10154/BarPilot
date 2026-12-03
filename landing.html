@@ -24,11 +24,20 @@
           window.location.replace("https://www.barpilot.eu/reset-password" + search + hash);
           return;
         }
+        // Se si ritorna dal link di conferma email, mostra "Account attivato con successo" per 1 minuto
+        var isEmailConfirm = hash.indexOf("type=signup") !== -1 ||
+                             search.indexOf("type=signup") !== -1 ||
+                             hash.indexOf("type=email") !== -1 ||
+                             search.indexOf("type=email") !== -1 ||
+                             search.indexOf("confirmed=true") !== -1;
+        if (isEmailConfirm) {
+          window.location.replace("https://www.barpilot.eu/account-attivato" + search + hash);
+          return;
+        }
         // Se si richiede la dashboard (#view-dashboard) o si ritorna da pagamento completato
         var isPaymentReturn = search.indexOf("session_id") !== -1 ||
                               search.indexOf("checkout_status=success") !== -1 ||
-                              search.indexOf("payment=success") !== -1 ||
-                              search.indexOf("confirmed=true") !== -1;
+                              search.indexOf("payment=success") !== -1;
         var isDashboardRequest = hash.indexOf("view-dashboard") !== -1 || hash.indexOf("dashboard") !== -1;
         
         if (isPaymentReturn || isDashboardRequest) {

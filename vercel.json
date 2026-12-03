@@ -83,6 +83,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "account-attivato.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "administration/**",
       "use": "@vercel/static"
     },
@@ -373,6 +377,10 @@
       "dest": "/reset-password.html"
     },
     {
+      "src": "^/app/account-attivato/?$",
+      "dest": "/account-attivato.html"
+    },
+    {
       "src": "^/app/(.*)$",
       "dest": "/$1"
     },
@@ -477,8 +485,20 @@
       "dest": "/reset-password.html"
     },
     {
+      "src": "^/account-attivato/?$",
+      "dest": "/account-attivato.html"
+    },
+    {
+      "src": "^/account-attivato\\.html$",
+      "dest": "/account-attivato.html"
+    },
+    {
       "src": "^/app/reset-password/?$",
       "dest": "/reset-password.html"
+    },
+    {
+      "src": "^/app/account-attivato/?$",
+      "dest": "/account-attivato.html"
     },
     {
       "src": "^/administration/?$",
