@@ -14,7 +14,7 @@ const affiliatesCache = {
   referrals: [],
   commissions: [],
   withdrawals: [],
-  settings: { default_rate: 10.0 }
+  settings: { default_rate: 50.0 }
 };
 
 function readAffiliatesStore() {
@@ -658,31 +658,21 @@ async function evaluateReferralsLifecycle(referrals, commissions = []) {
       } catch (_) {}
     }
 
-    if (isTrialOngoing) {
-      // REGOLA: finché l'app è in periodo di prova (< 14 giorni), resta in 'trial' e i 10€ NON sono attivi ('pending', pulsante prelievo spento)
-      ref.status = 'trial';
-      if (barCancelled && !ref.cancel_at_period_end) {
-        ref.cancel_at_period_end = true;
-      }
+    if (ref.fraud_flag || ref.status === 'cancelled' || barCancelled) {
+      ref.status = 'cancelled';
       if (matchingComm && matchingComm.status !== 'paid') {
-        matchingComm.status = 'pending';
-        matchingComm.notes = 'Bonus 10,00 € in attesa: sarà attivo solo se l\'utente prosegue l\'abbonamento dopo i 14 giorni di prova';
+        matchingComm.status = 'cancelled';
+        matchingComm.notes = 'Bonus annullato';
       }
     } else {
-      // 14 giorni superati: salgono in abbonamento attivo?
-      if (isPaidActive && !barCancelled) {
-        ref.status = 'active';
-        if (matchingComm && matchingComm.status !== 'paid') {
-          matchingComm.status = 'available';
-          matchingComm.notes = 'Bonus 10,00 € attivo: 14 giorni di prova superati con abbonamento attivo';
+      // REGOLA ATTUALE: chi fa registrare un bar ottiene subito 50,00 € disponibili e prelevabili
+      ref.status = 'active';
+      if (matchingComm && matchingComm.status !== 'paid' && matchingComm.status !== 'cancelled') {
+        matchingComm.status = 'available';
+        if (!matchingComm.amount || parseFloat(matchingComm.amount) === 10) {
+          matchingComm.amount = 50.00;
         }
-      } else {
-        const nextStatus = barCancelled ? 'cancelled' : 'expired';
-        ref.status = nextStatus;
-        if (matchingComm && matchingComm.status !== 'paid') {
-          matchingComm.status = 'cancelled';
-          matchingComm.notes = 'Bonus non attivato: prova scaduta senza abbonamento attivo o disdetto';
-        }
+        matchingComm.notes = 'Bonus 50,00 € accreditato e subito prelevabile';
       }
     }
 
@@ -713,18 +703,12 @@ async function evaluateReferralsLifecycle(referrals, commissions = []) {
 
   // Sincronizza anche eventuali commissioni che non avevano un matching referral diretto
   (commissions || []).forEach(c => {
-    if (c.status === 'paid') return;
+    if (c.status === 'paid' || c.status === 'cancelled') return;
     const matchingRef = (referrals || []).find(r => r.id === c.referral_id || (r.referred_bar_id && r.referred_bar_id === c.bar_id));
-    if (matchingRef) {
-      if (matchingRef.status === 'trial') {
-        c.status = 'pending';
-      } else if (matchingRef.status === 'active') {
-        c.status = 'available';
-      } else if (['cancelled', 'expired'].includes(matchingRef.status)) {
-        c.status = 'cancelled';
-      }
-    } else if (c.trial_end_date && new Date(c.trial_end_date).getTime() > nowMs) {
-      c.status = 'pending';
+    if (matchingRef && ['cancelled', 'expired'].includes(matchingRef.status)) {
+      c.status = 'cancelled';
+    } else {
+      c.status = 'available';
     }
   });
 }
@@ -829,7 +813,7 @@ async function handleAdminRequest(req, res) {
 
     if (req.method === 'GET') {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      let commissionRate = store.settings?.default_rate || 10.0;
+      let commissionRate = store.settings?.default_rate || 50.0;
       try {
         const setRes = await supabaseFetch("admin_settings?setting_key=eq.affiliate_commission_rate&limit=1");
         if (setRes.ok) {
@@ -1146,7 +1130,7 @@ async function handleAdminRequest(req, res) {
             trial_start_date: r.trial_start_date || r.registered_at || r.created_at,
             trial_end_date: r.trial_end_date || null,
             cancel_at_period_end: Boolean(r.cancel_at_period_end),
-            bonus_amount: parseFloat(r.bonus_amount || 10.00).toFixed(2),
+            bonus_amount: parseFloat(r.bonus_amount || 50.00).toFixed(2),
             fraud_flag: Boolean(r.fraud_flag),
             fraud_reason: r.fraud_reason || '',
             registered_at: r.registered_at || r.created_at
@@ -1676,7 +1660,7 @@ async function handleAdminRequest(req, res) {
         return res.status(200).json({
           success: true,
           already_credited: dupInStore,
-          bonus_credited: dupInStore ? 0 : (parseFloat(commission.amount) || 10.00)
+          bonus_credited: dupInStore ? 0 : (parseFloat(commission.amount) || 50.00)
         });
       }
 
@@ -1963,9 +1947,9 @@ async function handleUserAffiliateRequest(req, res) {
       // Storico completo combinato (anche eventuali referral senza commissione ancora visibile)
       const historyRows = referrals.map(r => {
         const comm = commissions.find(c => c.referral_id === r.id || (r.referred_bar_id && c.bar_id === r.referred_bar_id));
-        const defaultStatus = r.status === 'active' ? 'available' : 'pending';
+        const defaultStatus = ['cancelled', 'expired'].includes(r.status) ? 'cancelled' : 'available';
         const commStatus = comm ? comm.status : (r.fraud_flag ? 'cancelled' : defaultStatus);
-        const bonusAmt = comm ? parseFloat(comm.amount || 10.00) : parseFloat(r.bonus_amount || 10.00);
+        const bonusAmt = comm ? parseFloat(comm.amount || 50.00) : parseFloat(r.bonus_amount || 50.00);
         return {
           id: r.id,
           referral_id: r.id,
@@ -2720,7 +2704,7 @@ async function handleUserAffiliateRequest(req, res) {
             account_type: 'affiliate',
             registered_from: 'affiliazioni',
             is_bar: false,
-            commission_rate: 10.0,
+            commission_rate: 50.0,
             total_earned: 0.00,
             created_at: nowIso,
             updated_at: nowIso
@@ -2754,7 +2738,7 @@ async function handleUserAffiliateRequest(req, res) {
               phone: cleanPhone,
               code: permanentCode,
               status: 'active',
-              commission_rate: 10.0,
+              commission_rate: 50.0,
               total_earned: 0.00,
               created_at: aff.created_at,
               updated_at: nowIso

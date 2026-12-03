@@ -665,7 +665,7 @@ export default async function handler(req, res) {
           duplicateBlocked = true;
           console.log(`[Register Bar] Referral già esistente per ${normalizedEmail}. Nessun doppio bonus accreditato.`);
         } else {
-          // Registra referral (+1 in prova 14 giorni) e commissione 10,00 € in stato 'pending' (attiva solo dopo i 14 giorni con abbonamento attivo)
+          // Registra referral attivo e commissione 50,00 € subito disponibile e prelevabile
           const referralId = 'ref_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
           const referralPayload = {
             id: referralId,
@@ -676,11 +676,11 @@ export default async function handler(req, res) {
             referred_user_id: userId || null,
             referred_email: normalizedEmail,
             referred_vat: cleanVat || null,
-            status: 'trial', // +1 in periodo di prova (14 giorni)
+            status: 'active', // Attivo subito alla registrazione del bar
             trial_start_date: now.toISOString(),
             trial_end_date: trialEnd.toISOString(),
             cancel_at_period_end: false,
-            bonus_amount: 10.00,
+            bonus_amount: 50.00,
             registered_at: now.toISOString(),
             created_at: now.toISOString(),
             updated_at: now.toISOString()
@@ -695,12 +695,12 @@ export default async function handler(req, res) {
             bar_id: barId,
             bar_name: cleanBarName,
             bonus_type: 'registration',
-            amount: 10.00,
+            amount: 50.00,
             currency: 'EUR',
-            status: 'pending', // REGOLA: finché in periodo di prova (< 14 giorni), i 10€ restano in attesa (pulsante prelievo spento)
-            notes: 'Bonus 10,00 € in attesa: sarà attivo solo se l\'utente prosegue l\'abbonamento dopo i 14 giorni di prova',
+            status: 'available', // Subito disponibile e prelevabile (50,00 €)
+            notes: 'Bonus 50,00 € accreditato e subito prelevabile per registrazione bar',
             trial_end_date: trialEnd.toISOString(),
-            available_at: null,
+            available_at: now.toISOString(),
             created_at: now.toISOString(),
             updated_at: now.toISOString()
           };
@@ -718,7 +718,7 @@ export default async function handler(req, res) {
                 phone: matchedAffiliate.phone || '',
                 code: matchedAffiliate.code,
                 status: matchedAffiliate.status || 'active',
-                commission_rate: 10.00,
+                commission_rate: 50.00,
                 total_earned: 0.00,
                 created_at: now.toISOString(),
                 updated_at: now.toISOString()
@@ -744,7 +744,7 @@ export default async function handler(req, res) {
 
               if (commPost.ok) {
                 referralCredited = true;
-                bonusAmount = 10.00;
+                bonusAmount = 50.00;
 
                 // Aggiorna saldo reale su public.affiliates calcolato dalle commissioni
                 try {
