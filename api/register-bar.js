@@ -207,7 +207,7 @@ export default async function handler(req, res) {
 
             // Escludi chi ha is_bar === false o chi è un puro affiliato privo di dati bar
             const isExplicitlyNonBar = meta.is_bar === false;
-            const isPureAffiliate = (meta.account_type === 'affiliate' || meta.registered_from === 'affiliazioni') && !hasExplicitBar;
+            const isPureAffiliate = (meta.account_type === 'affiliate' || meta.user_type === 'affiliate' || meta.is_affiliate === true || meta.registered_from === 'affiliazioni') && !hasExplicitBar;
 
             if (hasExplicitBar || (!isExplicitlyNonBar && !isPureAffiliate && email)) {
               const barId = meta.bar_registered_id || u.id;

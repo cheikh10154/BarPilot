@@ -200,18 +200,17 @@ class AdminConsole {
   // ==========================================================================
   isBarUser(u) {
     if (!u) return false;
-    // Se proviene da /api/register-bar o ha già nome/email di bar
-    if (u.name || u.bar_name || u.businessName || u.business_name) return true;
     const meta = u.user_metadata || u.raw_user_meta_data || {};
     const hasBarInfo = Boolean(
       meta.bar_name || meta.barName || meta["Nome bar"] || meta.bar_registered_id ||
-      u.bar_name || u.business_name || meta.account_type === 'bar' || meta.is_bar === true ||
+      u.bar_name || u.business_name || u.businessName || meta.account_type === 'bar' || meta.user_type === 'bar' || meta.is_bar === true ||
       meta.referral_id || (Array.isArray(meta.affiliate_referrals) && meta.affiliate_referrals.length > 0)
     );
     if (hasBarInfo) return true;
-    if ((meta.account_type === 'affiliate' || meta.registered_from === 'affiliazioni') && !hasBarInfo) {
+    if (meta.is_bar === false || meta.account_type === 'affiliate' || meta.user_type === 'affiliate' || meta.is_affiliate === true || meta.registered_from === 'affiliazioni') {
       return false;
     }
+    if (u.name) return true;
     return Boolean(u.email || meta.email);
   }
 

@@ -8498,9 +8498,11 @@ async function handleAuthSubmit(e) {
     const trialEndIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
     const registrationMetadata = {
       account_type: "bar",
+      user_type: "bar",
       registered_from: "app",
       is_bar: true,
-      display_name: ownerName,
+      is_affiliate: false,
+      display_name: `[BAR] ${ownerName}${barName ? ` — ${barName}` : ""}`,
       full_name: ownerName,
       name: ownerName,
       owner_name: ownerName,
