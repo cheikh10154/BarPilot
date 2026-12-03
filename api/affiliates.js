@@ -39,7 +39,7 @@ async function supabaseFetch(endpoint, options = {}) {
 }
 
 function getServiceRoleKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || (SUPABASE_KEY.includes('service_role') ? SUPABASE_KEY : null);
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || (SUPABASE_KEY.startsWith('sb_secret_') || SUPABASE_KEY.includes('service_role') ? SUPABASE_KEY : null);
 }
 
 const MEDIA_BUCKET = 'barpilot-media';
