@@ -2557,131 +2557,141 @@ async function handleUserAffiliateRequest(req, res) {
 
             authSession = await tokenRes.json();
             authUserId = authSession.user.id;
-          } else if (srKey) {
-            // Nuovo utente tramite Supabase Admin API (conferma email immediata)
-            const createRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/admin/users`, {
-              method: 'POST',
-              headers: {
-                'apikey': srKey,
-                'Authorization': `Bearer ${srKey}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                email: cleanEmail,
-                password: cleanPassword,
-                email_confirm: true,
-                user_metadata: {
-                  first_name: cleanFirst,
-                  last_name: cleanLast,
-                  full_name: fullName,
-                  phone: cleanPhone,
-                  account_type: 'affiliate',
-                  is_affiliate: true,
-                  registered_from: 'affiliazioni',
-                  affiliate_code: permanentCode,
-                  affiliate_first_name: cleanFirst,
-                  affiliate_last_name: cleanLast,
-                  affiliate_name: fullName,
-                  affiliate_phone: cleanPhone,
-                  affiliate_status: 'active',
-                  affiliate_created_at: nowIso
-                }
-              })
-            });
-
-            if (createRes.ok) {
-              const createdData = await createRes.json();
-              authUserId = (createdData.user || createdData).id;
-            } else {
-              const errJson = await createRes.json().catch(() => ({}));
-              const rawMsg = (errJson.msg || errJson.error_description || errJson.message || '').toLowerCase();
-              if (rawMsg.includes('already') || rawMsg.includes('exists') || rawMsg.includes('registered')) {
-                return res.status(409).json({
-                  code: "email_already_exists",
-                  error: "Questo indirizzo email è già registrato su BarPilot. Accedi con la tua password oppure usa 'Password dimenticata'."
+          } else {
+            // 1. Prova prima tramite Supabase Admin API (conferma email immediata) se srKey è disponibile
+            let adminCreated = false;
+            if (srKey) {
+              try {
+                const createRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/admin/users`, {
+                  method: 'POST',
+                  headers: {
+                    'apikey': srKey,
+                    'Authorization': `Bearer ${srKey}`,
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({
+                    email: cleanEmail,
+                    password: cleanPassword,
+                    email_confirm: true,
+                    user_metadata: {
+                      first_name: cleanFirst,
+                      last_name: cleanLast,
+                      full_name: fullName,
+                      phone: cleanPhone,
+                      account_type: 'affiliate',
+                      is_affiliate: true,
+                      registered_from: 'affiliazioni',
+                      affiliate_code: permanentCode,
+                      affiliate_first_name: cleanFirst,
+                      affiliate_last_name: cleanLast,
+                      affiliate_name: fullName,
+                      affiliate_phone: cleanPhone,
+                      affiliate_status: 'active',
+                      affiliate_created_at: nowIso
+                    }
+                  })
                 });
+
+                if (createRes.ok) {
+                  const createdData = await createRes.json();
+                  authUserId = (createdData.user || createdData).id;
+                  adminCreated = true;
+
+                  // Ottieni sessione immediata per il nuovo utente
+                  try {
+                    const tokenRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_ANON_KEY
+                      },
+                      body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
+                    });
+                    if (tokenRes.ok) {
+                      authSession = await tokenRes.json();
+                    }
+                  } catch (_) {}
+                } else {
+                  const errJson = await createRes.json().catch(() => ({}));
+                  const rawMsg = (errJson.msg || errJson.error_description || errJson.message || '').toLowerCase();
+                  if (rawMsg.includes('already') || rawMsg.includes('exists') || rawMsg.includes('registered')) {
+                    return res.status(409).json({
+                      code: "email_already_exists",
+                      error: "Questo indirizzo email è già registrato su BarPilot. Accedi con la tua password oppure usa 'Password dimenticata'."
+                    });
+                  }
+                  console.warn('[Affiliates auth_register] Admin API fallback to public signup:', createRes.status, errJson);
+                }
+              } catch (admErr) {
+                console.warn('[Affiliates auth_register] Admin API exception, fallback to signup:', admErr.message);
               }
-              return res.status(400).json({ error: errJson.msg || errJson.error_description || "Errore durante la creazione dell'account." });
             }
 
-            // Ottieni sessione immediata per il nuovo utente
-            try {
-              const tokenRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+            // 2. Fallback automatico via signup pubblico Supabase Auth (/auth/v1/signup)
+            if (!adminCreated) {
+              const suRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/signup`, {
                 method: 'POST',
                 headers: {
-                  'Content-Type': 'application/json',
-                  'apikey': SUPABASE_ANON_KEY
+                  'apikey': SUPABASE_ANON_KEY,
+                  'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
+                body: JSON.stringify({
+                  email: cleanEmail,
+                  password: cleanPassword,
+                  data: {
+                    first_name: cleanFirst,
+                    last_name: cleanLast,
+                    full_name: fullName,
+                    phone: cleanPhone,
+                    account_type: 'affiliate',
+                    is_affiliate: true,
+                    registered_from: 'affiliazioni',
+                    affiliate_code: permanentCode,
+                    affiliate_first_name: cleanFirst,
+                    affiliate_last_name: cleanLast,
+                    affiliate_name: fullName,
+                    affiliate_phone: cleanPhone,
+                    affiliate_status: 'active',
+                    affiliate_created_at: nowIso
+                  }
+                })
               });
-              if (tokenRes.ok) {
-                authSession = await tokenRes.json();
-              }
-            } catch (_) {}
-          } else {
-            // Fallback via signup pubblico Supabase
-            const suRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/signup`, {
-              method: 'POST',
-              headers: {
-                'apikey': SUPABASE_ANON_KEY,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                email: cleanEmail,
-                password: cleanPassword,
-                data: {
-                  first_name: cleanFirst,
-                  last_name: cleanLast,
-                  full_name: fullName,
-                  phone: cleanPhone,
-                  account_type: 'affiliate',
-                  is_affiliate: true,
-                  registered_from: 'affiliazioni',
-                  affiliate_code: permanentCode,
-                  affiliate_first_name: cleanFirst,
-                  affiliate_last_name: cleanLast,
-                  affiliate_name: fullName,
-                  affiliate_phone: cleanPhone,
-                  affiliate_status: 'active',
-                  affiliate_created_at: nowIso
+              const suData = await suRes.json().catch(() => ({}));
+              if (!suRes.ok) {
+                const rawErr = (suData.error_description || suData.msg || suData.message || '').toLowerCase();
+                if (rawErr.includes('already') || rawErr.includes('exists') || rawErr.includes('registered')) {
+                  return res.status(409).json({
+                    code: "email_already_exists",
+                    error: "Questo indirizzo email è già registrato su BarPilot. Accedi con la tua password oppure usa 'Password dimenticata'."
+                  });
                 }
-              })
-            });
-            const suData = await suRes.json();
-            if (!suRes.ok) {
-              const rawErr = (suData.error_description || suData.msg || suData.message || '').toLowerCase();
-              if (rawErr.includes('already') || rawErr.includes('exists') || rawErr.includes('registered')) {
-                return res.status(409).json({
-                  code: "email_already_exists",
-                  error: "Questo indirizzo email è già registrato su BarPilot. Accedi con la tua password oppure usa 'Password dimenticata'."
-                });
+                return res.status(400).json({ error: suData.error_description || suData.msg || suData.message || "Errore durante la registrazione." });
               }
-              return res.status(400).json({ error: suData.error_description || suData.msg || "Errore durante la registrazione." });
-            }
 
-            // Supabase restituisce identities: [] quando l'email è già registrata (anti-enumeration)
-            const userIdentities = suData?.user?.identities || suData?.identities;
-            if (Array.isArray(userIdentities) && userIdentities.length === 0) {
-              // Prova comunque a verificare se la password corrisponde all'account esistente
-              const tryLogin = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
-                body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
-              });
-              if (!tryLogin.ok) {
-                return res.status(409).json({
-                  code: "email_already_exists",
-                  error: "Questo indirizzo email è già registrato su BarPilot. Accedi con la tua password oppure usa 'Password dimenticata' per reimpostarla."
+              // Supabase restituisce identities: [] quando l'email è già registrata (anti-enumeration)
+              const userIdentities = suData?.user?.identities || suData?.identities;
+              if (Array.isArray(userIdentities) && userIdentities.length === 0) {
+                // Prova comunque a verificare se la password corrisponde all'account esistente
+                const tryLogin = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+                  body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
                 });
-              }
-              authSession = await tryLogin.json();
-              authUserId = authSession.user.id;
-            } else {
-              authUserId = suData.user?.id || suData.id;
-              if (suData.access_token) {
-                authSession = suData;
+                if (!tryLogin.ok) {
+                  return res.status(409).json({
+                    code: "email_already_exists",
+                    error: "Questo indirizzo email è già registrato su BarPilot. Accedi con la tua password oppure usa 'Password dimenticata' per reimpostarla."
+                  });
+                }
+                authSession = await tryLogin.json();
+                authUserId = authSession.user.id;
               } else {
-                emailConfirmationRequired = true;
+                authUserId = suData.user?.id || suData.id;
+                if (suData.access_token) {
+                  authSession = suData;
+                } else {
+                  emailConfirmationRequired = true;
+                }
               }
             }
           }
