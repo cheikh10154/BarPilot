@@ -1275,9 +1275,13 @@ function renderActiveBar() {
   if (currentStaff) {
     const sidebarUserName = document.getElementById("sidebarUserName") || document.querySelector(".user-profile-card .user-name");
     const avatarEl = document.getElementById("sidebarUserAvatar");
+    const topbarAvatarEl = document.getElementById("topbarUserAvatar");
     const roleEl = document.getElementById("sidebarUserRole");
-    if (sidebarUserName) sidebarUserName.textContent = (isDemo && currentStaff.role === "Proprietario") ? "Marco Rossi" : currentStaff.name;
-    if (avatarEl && currentStaff.avatar) avatarEl.src = currentStaff.avatar;
+    const displayName = (isDemo && currentStaff.role === "Proprietario") ? "Marco Rossi" : currentStaff.name;
+    const avatarSrc = currentStaff.avatar || generateInitialAvatar(displayName);
+    if (sidebarUserName) sidebarUserName.textContent = displayName;
+    if (avatarEl) avatarEl.src = avatarSrc;
+    if (topbarAvatarEl) topbarAvatarEl.src = avatarSrc;
     if (roleEl) {
       const perms = ROLE_PERMISSIONS[currentStaff.role] || ROLE_PERMISSIONS.Proprietario;
       roleEl.textContent = currentStaff.role;
@@ -3900,12 +3904,15 @@ function applyActiveStaff(staff, doSwitchView = true) {
   const role = staff.role || "Proprietario";
   const perms = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.Proprietario;
 
-  // 1. Update Sidebar Profile Card
+  // 1. Update Sidebar & Topbar Profile Avatar
   const avatarEl = document.getElementById("sidebarUserAvatar");
+  const topbarAvatarEl = document.getElementById("topbarUserAvatar");
   const nameEl = document.getElementById("sidebarUserName");
   const roleEl = document.getElementById("sidebarUserRole");
 
-  if (avatarEl && staff.avatar) avatarEl.src = staff.avatar;
+  const resolvedAvatar = staff.avatar || generateInitialAvatar(staff.name);
+  if (avatarEl) avatarEl.src = resolvedAvatar;
+  if (topbarAvatarEl) topbarAvatarEl.src = resolvedAvatar;
   if (nameEl) nameEl.textContent = staff.name;
   if (roleEl) {
     roleEl.textContent = staff.role;
@@ -4958,6 +4965,13 @@ Link di accesso: ${accessUrl}`;
   }
 }
 
+function generateInitialAvatar(name) {
+  const clean = (name || "U").trim();
+  const initial = (clean.charAt(0) || "U").toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF8A24"/><stop offset="100%" stop-color="#E65C00"/></linearGradient></defs><rect width="128" height="128" rx="64" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="60" font-weight="800">${initial}</text></svg>`;
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+
 function openAvatarModalFromWelcome() {
   if (currentWelcomeStaffMember) {
     openChangeAvatarModal(currentWelcomeStaffMember.id);
@@ -4991,7 +5005,7 @@ function openChangeAvatarModal(staffId) {
   const fileInput = document.getElementById("avatarFileInput");
   const urlInput = document.getElementById("avatarUrlInput");
 
-  const currentAvatar = targetMember?.avatar || AVATAR_PRESETS[0];
+  const currentAvatar = targetMember?.avatar || generateInitialAvatar(targetMember?.name || "U");
   pendingSelectedAvatarUrl = currentAvatar;
 
   if (nameEl) nameEl.textContent = targetMember ? targetMember.name : "Utente";
@@ -8592,7 +8606,7 @@ async function handleAuthSubmit(e) {
       role: "Proprietario",
       managerName: ownerName,
       managerEmail: emailNormalized,
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop",
+      avatar: generateInitialAvatar(ownerName),
       plan: "Pro",
       isDemo: false,
       trialDaysRemaining: 14,
@@ -8676,22 +8690,33 @@ async function handleAuthSubmit(e) {
     });
 
     // Update owner in staff table (Owner has no PIN on dashboard)
+    const defaultInitialAvatar = generateInitialAvatar(ownerName);
     const staffList = window.db.get("staff") || [];
-    const ownerStaff = staffList.find(s => s.role === "Proprietario");
+    let ownerStaff = staffList.find(s => s.role === "Proprietario");
     if (ownerStaff) {
       ownerStaff.name = ownerName;
       ownerStaff.email = emailNormalized;
       ownerStaff.phone = phone;
       ownerStaff.phoneNumber = phone;
       ownerStaff.pin = null;
+      ownerStaff.avatar = defaultInitialAvatar;
       window.db.set("staff", staffList);
-      if (currentStaff && currentStaff.role === "Proprietario") {
-        currentStaff.name = ownerName;
-        currentStaff.phone = phone;
-        currentStaff.phoneNumber = phone;
-        currentStaff.pin = null;
-      }
+    } else {
+      ownerStaff = {
+        id: 1,
+        name: ownerName,
+        role: "Proprietario",
+        email: emailNormalized,
+        phone: phone,
+        phoneNumber: phone,
+        pin: null,
+        status: "active",
+        avatar: defaultInitialAvatar
+      };
+      staffList.unshift(ownerStaff);
+      window.db.set("staff", staffList);
     }
+    applyActiveStaff(ownerStaff, false);
 
     hideAuthError();
     const wasSubscribed = localStorage.getItem("barpilot_is_subscribed") === "true" || 
@@ -9017,6 +9042,9 @@ async function handleAuthSubmit(e) {
         ownerStaff.name = personName;
         ownerStaff.email = emailNormalized;
         ownerStaff.pin = null;
+        if (!ownerStaff.avatar || ownerStaff.avatar.includes("photo-1534528741775-53994a69daeb")) {
+          ownerStaff.avatar = generateInitialAvatar(personName);
+        }
       } else {
         ownerStaff = {
           id: 1,
@@ -9025,7 +9053,7 @@ async function handleAuthSubmit(e) {
           email: email,
           pin: null,
           status: "active",
-          avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop"
+          avatar: generateInitialAvatar(personName)
         };
         staffList.unshift(ownerStaff);
       }
