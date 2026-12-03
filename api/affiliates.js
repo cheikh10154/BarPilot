@@ -780,21 +780,27 @@ async function getSupabaseAuthUser(req) {
   const token = authHeader.substring(7).trim();
   if (!token) return null;
 
-  try {
-    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/user`, {
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${token}`
-      }
-    });
-    if (!res.ok) return null;
-    const user = await res.json();
-    if (!user || !user.id || !user.email) return null;
-    return user;
-  } catch (err) {
-    console.warn('[Affiliates Auth] Errore verifica token Supabase:', err.message);
-    return null;
+  const keysToTry = [SUPABASE_ANON_KEY];
+  if (SUPABASE_KEY && SUPABASE_KEY !== SUPABASE_ANON_KEY) {
+    keysToTry.push(SUPABASE_KEY);
   }
+
+  for (const apiKey of keysToTry) {
+    try {
+      const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/user`, {
+        headers: {
+          'apikey': apiKey,
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (!res.ok) continue;
+      const user = await res.json();
+      if (user && user.id && user.email) return user;
+    } catch (err) {
+      console.warn('[Affiliates Auth] Errore verifica token Supabase:', err.message);
+    }
+  }
+  return null;
 }
 
 // ----------------------------------------------------------------------------
