@@ -43,6 +43,14 @@
   <!-- Stripe.js & Official Google Pay SDK -->
   <script src="https://js.stripe.com/v3/"></script>
   <script async src="https://pay.google.com/gp/p/js/pay.js" onload="window.onGooglePayLoaded && window.onGooglePayLoaded()"></script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MHS3NHG2"></script>
+
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+	
 </head>
 <body>
 
@@ -67,9 +75,10 @@
     // Fail-safe per lo Splash Screen all'apertura dell'app
     setTimeout(function() {
       try {
+        var isDemoActive = localStorage.getItem("barpilot_is_demo") === "true" || sessionStorage.getItem("barpilot_demo_active") === "true" || window.location.pathname.toLowerCase().indexOf("demo") !== -1;
         var isLoggedOut = localStorage.getItem("barpilot_logged_out") === "true";
         var hasRealUser = Boolean(localStorage.getItem("barpilot_logged_user"));
-        var isAuth = !isLoggedOut && hasRealUser && localStorage.getItem("barpilot_is_logged_in") === "true";
+        var isAuth = isDemoActive || (!isLoggedOut && hasRealUser && localStorage.getItem("barpilot_is_logged_in") === "true");
         var sp = document.getElementById("splashScreen");
         if (sp && !sp.classList.contains("hidden")) {
           sp.classList.add("hidden");

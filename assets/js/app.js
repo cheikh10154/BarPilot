@@ -7691,6 +7691,31 @@ function initSplashScreen() {
   // Ensure checkout modal is closed on start
   if (typeof closeCheckoutModal === "function") closeCheckoutModal(true);
 
+  // Se siamo sulla pagina Demo (/demo, demo.html, #demo, ?demo=), NON avviare lo splash/timer di logout
+  const curPath = (window.location.pathname || "").toLowerCase();
+  const curHash = (window.location.hash || "").toLowerCase();
+  const curSearch = (window.location.search || "").toLowerCase();
+  const isDemoRoute = curHash === "#demo" || curSearch.includes("demo=") || curPath.startsWith("/demo") || curPath.includes("demo.html") || curPath.includes("demo.tml");
+  if (isDemoRoute) {
+    if (splashTimer) {
+      clearTimeout(splashTimer);
+      splashTimer = null;
+    }
+    if (splash) {
+      splash.classList.add("hidden");
+      splash.style.display = "none";
+    }
+    if (storiesOverlay) {
+      storiesOverlay.classList.add("hidden");
+      storiesOverlay.style.display = "none";
+    }
+    if (authOverlay) {
+      authOverlay.classList.add("hidden");
+      authOverlay.style.display = "none";
+    }
+    return;
+  }
+
   // All'apertura dell'app non andare mai direttamente alla pagina demo:
   try {
     localStorage.removeItem("barpilot_is_demo");
@@ -9147,6 +9172,11 @@ async function handleAuthSubmit(e) {
 
 function quickLoginDemo() {
   hideAuthError();
+  if (typeof splashTimer !== "undefined" && splashTimer) {
+    clearTimeout(splashTimer);
+    splashTimer = null;
+  }
+  localStorage.removeItem("barpilot_logged_out");
   localStorage.setItem("barpilot_is_demo", "true");
   localStorage.setItem("barpilot_is_subscribed", "true");
   localStorage.setItem("barpilot_is_logged_in", "true");
@@ -9163,10 +9193,22 @@ function quickLoginDemo() {
   closeGooglePlayModal(true);
 
   const splash = document.getElementById("splashScreen");
-  if (splash) splash.classList.add("hidden");
+  if (splash) {
+    splash.classList.add("hidden");
+    splash.style.display = "none";
+  }
 
   const storiesOverlay = document.getElementById("storiesOverlay");
-  if (storiesOverlay) storiesOverlay.classList.add("hidden");
+  if (storiesOverlay) {
+    storiesOverlay.classList.add("hidden");
+    storiesOverlay.style.display = "none";
+  }
+
+  const authOverlay = document.getElementById("authOverlay");
+  if (authOverlay) {
+    authOverlay.classList.add("hidden");
+    authOverlay.style.display = "none";
+  }
 
   // Ripristina tutti i dati dimostrativi originali
   if (window.db && window.db.data && typeof initialData !== "undefined") {
