@@ -15,6 +15,15 @@
       try {
         var search = window.location.search || "";
         var hash = window.location.hash || "";
+        // Se si ritorna dal link email di recupero password, reindirizza subito alla pagina di creazione nuova password
+        var isPasswordRecovery = hash.indexOf("type=recovery") !== -1 ||
+                                 search.indexOf("type=recovery") !== -1 ||
+                                 hash.indexOf("error_code=otp_expired") !== -1 ||
+                                 search.indexOf("error_code=otp_expired") !== -1;
+        if (isPasswordRecovery) {
+          window.location.replace("https://www.barpilot.eu/reset-password" + search + hash);
+          return;
+        }
         // Se si richiede la dashboard (#view-dashboard) o si ritorna da pagamento completato
         var isPaymentReturn = search.indexOf("session_id") !== -1 ||
                               search.indexOf("checkout_status=success") !== -1 ||
@@ -103,7 +112,14 @@
     ]
   }
   </script>
-</head>
+	  <script async="" src="https://www.googletagmanager.com/gtm.js?id=GTM-MHS3NHG2"></script>
+	  <script>
+		  window.dataLayer = window.dataLayer || [];
+		  function gtag(){dataLayer.push(arguments);}
+		  gtag('js', new Date());
+	</script>
+	  
+	</head>
 <body>
 
   <!-- ========================================================================

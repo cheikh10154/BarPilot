@@ -2685,8 +2685,8 @@
 
       try {
         const origin = window.location.origin || "https://www.barpilot.eu";
-        const path = (window.location.pathname && window.location.pathname !== "/") ? window.location.pathname : "/app/affiliazioni.html";
-        const redirectTo = `${origin}${path}`;
+        const redirectTo = `${origin}/reset-password?from=affiliazioni`;
+        try { localStorage.setItem("barpilot_recovery_source", "affiliazioni"); } catch (_) {}
 
         const res = await fetch("/api/affiliates", {
           method: "POST",

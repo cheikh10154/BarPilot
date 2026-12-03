@@ -2929,7 +2929,7 @@ async function handleUserAffiliateRequest(req, res) {
 
       if (action === 'auth_forgot') {
         const cleanEmail = (body.email || '').trim().toLowerCase();
-        const redirectTo = (body.redirectTo || 'https://www.barpilot.eu/app/affiliazioni.html').trim();
+        const redirectTo = (body.redirectTo || 'https://www.barpilot.eu/reset-password?from=affiliazioni').trim();
         if (!cleanEmail) {
           return res.status(400).json({ error: "Inserisci il tuo indirizzo email." });
         }

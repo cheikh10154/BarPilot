@@ -79,6 +79,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "reset-password.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "administration/**",
       "use": "@vercel/static"
     },
@@ -365,6 +369,10 @@
       "dest": "/administration/admin.css"
     },
     {
+      "src": "^/app/reset-password/?$",
+      "dest": "/reset-password.html"
+    },
+    {
       "src": "^/app/(.*)$",
       "dest": "/$1"
     },
@@ -459,6 +467,18 @@
     {
       "src": "^/affiliazioni.html$",
       "dest": "/affiliazioni.html"
+    },
+    {
+      "src": "^/reset-password/?$",
+      "dest": "/reset-password.html"
+    },
+    {
+      "src": "^/reset-password\\.html$",
+      "dest": "/reset-password.html"
+    },
+    {
+      "src": "^/app/reset-password/?$",
+      "dest": "/reset-password.html"
     },
     {
       "src": "^/administration/?$",

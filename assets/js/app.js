@@ -5311,8 +5311,8 @@ async function handlePasswordRecoverySubmit(e) {
 
   try {
     const origin = window.location.origin || "https://www.barpilot.eu";
-    const path = (window.location.pathname && window.location.pathname !== "/") ? window.location.pathname : "/index.html";
-    const redirectTo = `${origin}${path}`;
+    const redirectTo = `${origin}/reset-password?from=app`;
+    try { localStorage.setItem("barpilot_recovery_source", "app"); } catch (_) {}
 
     let result = null;
     if (window.supabase && window.supabase.auth && typeof window.supabase.auth.resetPasswordForEmail === "function") {
