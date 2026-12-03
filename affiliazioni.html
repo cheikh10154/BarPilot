@@ -1306,6 +1306,13 @@
         padding: 6px !important;
         margin: 0 !important;
       }
+      .profile-dropdown-menu {
+        position: fixed !important;
+        top: 62px !important;
+        right: 12px !important;
+        z-index: 1100 !important;
+        max-width: calc(100vw - 24px) !important;
+      }
     }
     @keyframes affSpin { to { transform: rotate(360deg); } }
 
@@ -1704,7 +1711,7 @@
         </div>
 
         <!-- Mobile & Tablet Profile User Icon -->
-        <button type="button" class="topbar-user-btn" id="affMobileUserBtn" onclick="toggleAffiliateMobileProfile()" aria-label="Profilo" title="Profilo utente">
+        <button type="button" class="topbar-user-btn" id="affMobileUserBtn" onclick="toggleAffiliateMobileProfile(event)" aria-label="Profilo" title="Profilo utente">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
@@ -3730,10 +3737,12 @@
 
     function toggleAffiliateMobileProfile(e) {
       if (e) e.stopPropagation();
-      if (currentAffiliateUser) {
+      if (isAffiliateAuthenticated()) {
+        const wrap = document.getElementById("userPillWrap");
+        if (wrap) wrap.style.display = "flex";
         toggleProfileMenu(e);
       } else {
-        showAffiliateAuthModal('login');
+        showAffView('login');
       }
     }
 
@@ -4267,7 +4276,8 @@
       // Chiudi dropdown al click esterno
       document.addEventListener("click", (e) => {
         const wrap = document.getElementById("userPillWrap");
-        if (wrap && !wrap.contains(e.target)) {
+        const mobileBtn = document.getElementById("affMobileUserBtn");
+        if (wrap && !wrap.contains(e.target) && (!mobileBtn || !mobileBtn.contains(e.target))) {
           closeProfileMenu();
         }
       });
