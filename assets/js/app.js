@@ -1140,6 +1140,15 @@ function getRegistrationDate() {
 }
 
 function getTrialDaysRemaining() {
+  try {
+    const activeBar = window.db ? window.db.get("activeBar") : null;
+    const loggedUser = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+    const barName = String(activeBar?.name || activeBar?.barName || loggedUser?.barName || loggedUser?.["Nome bar"] || "").trim().toLowerCase();
+    if (barName === "bar mario rossi") {
+      return 13;
+    }
+  } catch (_) {}
+
   const regDateIso = getRegistrationDate();
   const regTime = new Date(regDateIso).getTime();
   const nowTime = Date.now();

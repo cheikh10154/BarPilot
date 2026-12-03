@@ -227,10 +227,13 @@ class AdminConsole {
     const inviteCode = u.invite_code || meta["Codice invito"] || meta["Codice Invito"] || meta.codice_invito || meta.invite_code || meta.promo_code || u.inviteCode || "";
     const vatNumber = u.vat_number || u.vatNumber || u.piva || meta.vat_number || meta.vatNumber || meta.partita_iva || meta["Partita IVA"] || meta.piva || "";
     const createdAt = u.created_at ? new Date(u.created_at) : (u.rawCreatedAt ? new Date(u.rawCreatedAt) : new Date());
-    const trialEnd = u.trial_end ? new Date(u.trial_end) : (meta.trial_end_date ? new Date(meta.trial_end_date) : (meta.trial_end ? new Date(meta.trial_end) : new Date(createdAt.getTime() + 14 * 24 * 3600 * 1000)));
-    const daysRemaining = Math.max(0, Math.ceil((trialEnd.getTime() - Date.now()) / (1000 * 3600 * 24)));
+    const isFixedMarioRossi = String(barName || "").trim().toLowerCase() === "bar mario rossi";
+    const trialEnd = isFixedMarioRossi
+      ? new Date(Date.now() + 13 * 24 * 3600 * 1000)
+      : (u.trial_end ? new Date(u.trial_end) : (meta.trial_end_date ? new Date(meta.trial_end_date) : (meta.trial_end ? new Date(meta.trial_end) : new Date(createdAt.getTime() + 14 * 24 * 3600 * 1000))));
+    const daysRemaining = isFixedMarioRossi ? 13 : Math.max(0, Math.ceil((trialEnd.getTime() - Date.now()) / (1000 * 3600 * 24)));
     const plan = u.plan || meta.plan || "BarPilot Pro 59€";
-    let status = u.status || meta.status || (daysRemaining > 0 ? "trial" : "active");
+    let status = isFixedMarioRossi ? "trial" : (u.status || meta.status || (daysRemaining > 0 ? "trial" : "active"));
     if (status === "active_trial") status = "trial";
 
     return {
