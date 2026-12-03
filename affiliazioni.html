@@ -1713,19 +1713,19 @@
 
     <!-- 1. Stato di Caricamento (Verifica Sessione Supabase Auth) -->
     <div id="affLoadingView" style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60vh; gap:16px; padding:40px 20px;">
-      <div style="width:48px; height:48px; border:4px solid rgba(255,138,36,0.2); border-top-color:#FF8A24; border-radius:50%; animation:affSpin 0.8s linear infinite;"></div>
-      <div style="font-size:16px; font-weight:700; color:var(--text-main);">Verifica sessione in corso...</div>
-      <div style="font-size:12.5px; color:var(--text-muted);">Controllo autenticazione Supabase Auth</div>
+      <div style="width:46px; height:46px; border:4px solid rgba(255,138,36,0.2); border-top-color:#FF8A24; border-radius:50%; animation:affSpin 0.8s linear infinite;"></div>
+      <div style="font-size:15.5px; font-weight:700; color:var(--text-main);">Verifica sessione in corso...</div>
     </div>
 
-    <!-- 2. Schermata di Login (Accesso riservato per utenti non autenticati) -->
-    <div id="affLoginView" style="display:none; max-width:480px; margin:40px auto; padding:0 20px; width:100%;">
-      <div style="padding:34px 28px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); box-shadow:0 12px 36px rgba(0,0,0,0.5);">
-        <div style="text-align:center; margin-bottom:24px;">
-          <div style="display:inline-flex; align-items:center; justify-content:center; width:58px; height:58px; border-radius:16px; background:rgba(255,138,36,0.12); border:1px solid rgba(255,138,36,0.3); font-size:28px; margin-bottom:16px;">
-            🔒
+    <!-- 2. Auth Gate Unificato (Accedi & Iscriviti) -->
+    <div id="affAuthGate" style="display:none; max-width:480px; margin:32px auto 48px; padding:0 18px; width:100%;">
+      <div style="padding:30px 26px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); box-shadow:0 16px 44px rgba(0,0,0,0.55);">
+        <!-- Brand Badge -->
+        <div style="text-align:center; margin-bottom:20px;">
+          <div style="display:inline-flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:16px; background:rgba(255,138,36,0.12); border:1px solid rgba(255,138,36,0.32); font-size:26px; margin-bottom:14px;">
+            🤝
           </div>
-          <h2 style="font-size:19px; font-weight:800; color:var(--text-main); margin-bottom:8px; line-height:1.4;">
+          <h2 id="affAuthHeading" style="font-size:18.5px; font-weight:800; color:var(--text-main); margin-bottom:6px; line-height:1.38;">
             Accesso riservato. Effettua il login per accedere alla tua dashboard affiliato.
           </h2>
           <p id="affLoginSubtitle" style="font-size:13px; color:var(--text-muted); line-height:1.5;">
@@ -1733,121 +1733,110 @@
           </p>
         </div>
 
-        <div id="affLoginAlertError" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#FCA5A5; border-radius:10px; padding:12px 14px; font-size:13px; font-weight:600; margin-bottom:18px; line-height:1.5;">
-          <span id="affLoginAlertErrorText">Credenziali non valide. Verifica email e password.</span>
-        </div>
-
-        <form id="affViewLoginForm" onsubmit="handleAffLoginSubmit(event)">
-          <div class="form-group" style="margin-bottom:16px;">
-            <label class="form-label" for="affViewLoginEmail" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Indirizzo Email *</label>
-            <input type="email" id="affViewLoginEmail" class="form-input" style="width:100%; padding:12px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px; outline:none;" placeholder="mario.rossi@email.it" required autocomplete="username">
-          </div>
-
-          <div class="form-group" style="margin-bottom:22px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-              <label class="form-label" for="affViewLoginPassword" style="font-size:12.5px; font-weight:700; color:var(--text-muted); margin:0;">Password *</label>
-              <a href="#" onclick="openPasswordRecoveryModal(); return false;" style="font-size:12px; color:var(--primary); font-weight:700; text-decoration:none;">Password dimenticata?</a>
-            </div>
-            <div style="position:relative;">
-              <input type="password" id="affViewLoginPassword" class="form-input" style="width:100%; padding:12px 42px 12px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px; outline:none;" placeholder="••••••••" required autocomplete="current-password">
-              <button type="button" onclick="toggleAffPasswordVisibility('affViewLoginPassword', this)" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;">👁️</button>
-            </div>
-          </div>
-
-          <button type="submit" id="btnAffViewLoginSubmit" style="width:100%; padding:13px; font-size:14px; font-weight:800; border-radius:10px; background:var(--primary); color:#fff; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 14px rgba(255,138,36,0.35); font-family:inherit;">
-            <span>🔐</span>
-            <span>Accedi alla Dashboard</span>
+        <!-- Tab Switch: Accedi | Iscriviti -->
+        <div id="affAuthTabs" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); padding:4px; border-radius:12px; margin-bottom:20px;">
+          <button type="button" id="btnTabLogin" onclick="switchAffTab('login')" style="padding:10px; border:none; border-radius:9px; font-size:13.5px; font-weight:800; cursor:pointer; background:var(--primary); color:#fff; font-family:inherit; transition:all 0.2s;">
+            Accedi
           </button>
-        </form>
-
-        <div style="text-align:center; margin-top:22px; font-size:13px; color:var(--text-muted);">
-          Non hai ancora un account affiliato?
-          <button type="button" onclick="openAffRegisterView()" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer; text-decoration:underline; font-family:inherit; margin-left:4px;">Iscriviti subito</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Schermata di Iscrizione al Programma (Mostrata se nuovi o autenticati senza profilo affiliato) -->
-    <div id="affRegisterView" style="display:none; max-width:520px; margin:40px auto; padding:0 20px; width:100%;">
-      <div style="padding:34px 28px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); box-shadow:0 12px 36px rgba(0,0,0,0.5);">
-        <div style="text-align:center; margin-bottom:24px;">
-          <div style="display:inline-flex; align-items:center; justify-content:center; width:58px; height:58px; border-radius:16px; background:rgba(255,138,36,0.12); border:1px solid rgba(255,138,36,0.3); font-size:28px; margin-bottom:16px;">
-            🤝
-          </div>
-          <h2 id="affRegViewTitle" style="font-size:20px; font-weight:800; color:var(--text-main); margin-bottom:8px;">
-            Iscriviti al Programma Affiliazioni
-          </h2>
-          <p id="affRegViewSubtitle" style="font-size:13px; color:var(--text-muted); line-height:1.5;">
-            Crea il tuo profilo e genera il tuo codice referral univoco permanente.
-          </p>
-        </div>
-
-        <div id="affRegisterAlertError" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#FCA5A5; border-radius:10px; padding:12px 14px; font-size:13px; font-weight:600; margin-bottom:18px; line-height:1.5;">
-          <span id="affRegisterAlertErrorText">Errore</span>
-        </div>
-
-        <form id="affViewRegForm" onsubmit="handleAffRegisterSubmit(event)">
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-            <div>
-              <label class="form-label" for="affViewRegFirstName" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Nome *</label>
-              <input type="text" id="affViewRegFirstName" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="Mario" required>
-            </div>
-            <div>
-              <label class="form-label" for="affViewRegLastName" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Cognome *</label>
-              <input type="text" id="affViewRegLastName" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="Rossi" required>
-            </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:14px;">
-            <label class="form-label" for="affViewRegPhone" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Numero di Telefono *</label>
-            <input type="tel" id="affViewRegPhone" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="+39 333 1234567" required>
-          </div>
-
-          <div class="form-group" style="margin-bottom:14px;">
-            <label class="form-label" for="affViewRegEmail" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Indirizzo Email *</label>
-            <input type="email" id="affViewRegEmail" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="mario.rossi@email.it" required autocomplete="username">
-          </div>
-
-          <div class="form-group" id="affViewRegPasswordGroup" style="margin-bottom:18px;">
-            <label class="form-label" for="affViewRegPassword" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Password *</label>
-            <div style="position:relative;">
-              <input type="password" id="affViewRegPassword" oninput="checkAffPasswordRules(this.value)" class="form-input" style="width:100%; padding:11px 42px 11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="Min. 8 caratteri, 1 Maiuscola, 1 Numero, 1 Simbolo" required autocomplete="new-password">
-              <button type="button" onclick="toggleAffPasswordVisibility('affViewRegPassword', this)" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;">👁️</button>
-            </div>
-
-            <!-- Password Requirements Box -->
-            <div id="affPasswordRulesBox" class="password-rules-box" style="margin-top:10px;">
-              <div style="font-weight:700; color:var(--text-muted); margin-bottom:4px; font-size:11px;">
-                Criteri di sicurezza password:
-              </div>
-              <div class="pwd-rule-item" id="affRuleMinLength">
-                <span class="rule-icon" id="affIconMinLength">✖</span>
-                <span>Minimo 8 caratteri</span>
-              </div>
-              <div class="pwd-rule-item" id="affRuleUppercase">
-                <span class="rule-icon" id="affIconUppercase">✖</span>
-                <span>Almeno una lettera maiuscola (A-Z)</span>
-              </div>
-              <div class="pwd-rule-item" id="affRuleNumber">
-                <span class="rule-icon" id="affIconNumber">✖</span>
-                <span>Almeno un numero (0-9)</span>
-              </div>
-              <div class="pwd-rule-item" id="affRuleSpecial">
-                <span class="rule-icon" id="affIconSpecial">✖</span>
-                <span>Almeno un carattere speciale (!@#$%^&*...)</span>
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" id="btnAffViewRegSubmit" style="width:100%; padding:13px; font-size:14px; font-weight:800; border-radius:10px; background:var(--primary); color:#fff; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 14px rgba(255,138,36,0.35); font-family:inherit;">
-            <span>🚀</span>
-            <span>Iscriviti e crea codice</span>
+          <button type="button" id="btnTabRegister" onclick="switchAffTab('register')" style="padding:10px; border:none; border-radius:9px; font-size:13.5px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted); font-family:inherit; transition:all 0.2s;">
+            Iscriviti
           </button>
-        </form>
+        </div>
 
-        <div style="text-align:center; margin-top:22px; font-size:13px; color:var(--text-muted);">
-          Hai già un account?
-          <button type="button" onclick="showAffView('login')" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer; text-decoration:underline; font-family:inherit; margin-left:4px;">Accedi</button>
+        <!-- PANEL A: LOGIN -->
+        <div id="affLoginView">
+          <div id="affLoginAlertError" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#FCA5A5; border-radius:10px; padding:11px 13px; font-size:13px; font-weight:600; margin-bottom:16px; line-height:1.5;">
+            <span id="affLoginAlertErrorText">Email o password non corretti.</span>
+          </div>
+
+          <form id="affViewLoginForm" onsubmit="handleAffLoginSubmit(event)">
+            <div class="form-group" style="margin-bottom:14px;">
+              <label class="form-label" for="affViewLoginEmail" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:6px; color:var(--text-muted);">Indirizzo Email *</label>
+              <input type="email" id="affViewLoginEmail" class="form-input" style="width:100%; padding:12px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px; outline:none;" placeholder="mario.rossi@email.it" required autocomplete="username">
+            </div>
+
+            <div class="form-group" style="margin-bottom:20px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                <label class="form-label" for="affViewLoginPassword" style="font-size:12.5px; font-weight:700; color:var(--text-muted); margin:0;">Password *</label>
+                <a href="#" onclick="openPasswordRecoveryModal(); return false;" style="font-size:12px; color:var(--primary); font-weight:700; text-decoration:none;">Password dimenticata?</a>
+              </div>
+              <div style="position:relative;">
+                <input type="password" id="affViewLoginPassword" class="form-input" style="width:100%; padding:12px 42px 12px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px; outline:none;" placeholder="••••••••" required autocomplete="current-password">
+                <button type="button" onclick="toggleAffPasswordVisibility('affViewLoginPassword', this)" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;" aria-label="Mostra password">👁️</button>
+              </div>
+            </div>
+
+            <button type="submit" id="btnAffViewLoginSubmit" style="width:100%; padding:13px; font-size:14px; font-weight:800; border-radius:10px; background:var(--primary); color:#fff; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 14px rgba(255,138,36,0.35); font-family:inherit;">
+              <span>🔐</span>
+              <span>Accedi alla Dashboard</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- PANEL B: ISCRIZIONE -->
+        <div id="affRegisterView" style="display:none;">
+          <div id="affRegisterAlertError" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#FCA5A5; border-radius:10px; padding:11px 13px; font-size:13px; font-weight:600; margin-bottom:16px; line-height:1.5;">
+            <span id="affRegisterAlertErrorText">Errore</span>
+          </div>
+
+          <form id="affViewRegForm" onsubmit="handleAffRegisterSubmit(event)">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="affViewRegFirstName" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px; color:var(--text-muted);">Nome *</label>
+                <input type="text" id="affViewRegFirstName" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="Mario" required>
+              </div>
+              <div>
+                <label class="form-label" for="affViewRegLastName" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px; color:var(--text-muted);">Cognome *</label>
+                <input type="text" id="affViewRegLastName" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="Rossi" required>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:12px;">
+              <label class="form-label" for="affViewRegPhone" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px; color:var(--text-muted);">Numero di Telefono *</label>
+              <input type="tel" id="affViewRegPhone" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="+39 333 1234567" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom:12px;">
+              <label class="form-label" for="affViewRegEmail" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px; color:var(--text-muted);">Indirizzo Email *</label>
+              <input type="email" id="affViewRegEmail" class="form-input" style="width:100%; padding:11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="mario.rossi@email.it" required autocomplete="username">
+            </div>
+
+            <div class="form-group" id="affViewRegPasswordGroup" style="margin-bottom:18px;">
+              <label class="form-label" for="affViewRegPassword" style="display:block; font-size:12.5px; font-weight:700; margin-bottom:5px; color:var(--text-muted);">Password *</label>
+              <div style="position:relative;">
+                <input type="password" id="affViewRegPassword" oninput="checkAffPasswordRules(this.value)" class="form-input" style="width:100%; padding:11px 42px 11px 12px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:10px; color:#fff; font-size:14px;" placeholder="Min. 8 caratteri, 1 Maiuscola, 1 Numero, 1 Simbolo" required autocomplete="new-password">
+                <button type="button" onclick="toggleAffPasswordVisibility('affViewRegPassword', this)" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:16px;" aria-label="Mostra password">👁️</button>
+              </div>
+
+              <!-- Checklist Sicurezza Password -->
+              <div id="affPasswordRulesBox" class="password-rules-box" style="margin-top:10px;">
+                <div style="font-weight:700; color:var(--text-muted); margin-bottom:4px; font-size:11px;">
+                  Criteri di sicurezza password:
+                </div>
+                <div class="pwd-rule-item" id="affRuleMinLength">
+                  <span class="rule-icon" id="affIconMinLength">✖</span>
+                  <span>Minimo 8 caratteri</span>
+                </div>
+                <div class="pwd-rule-item" id="affRuleUppercase">
+                  <span class="rule-icon" id="affIconUppercase">✖</span>
+                  <span>Almeno una lettera maiuscola (A-Z)</span>
+                </div>
+                <div class="pwd-rule-item" id="affRuleNumber">
+                  <span class="rule-icon" id="affIconNumber">✖</span>
+                  <span>Almeno un numero (0-9)</span>
+                </div>
+                <div class="pwd-rule-item" id="affRuleSpecial">
+                  <span class="rule-icon" id="affIconSpecial">✖</span>
+                  <span>Almeno un carattere speciale (!@#$%^&*...)</span>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" id="btnAffViewRegSubmit" style="width:100%; padding:13px; font-size:14px; font-weight:800; border-radius:10px; background:var(--primary); color:#fff; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 14px rgba(255,138,36,0.35); font-family:inherit;">
+              <span>🚀</span>
+              <span>Iscriviti e crea il tuo codice</span>
+            </button>
+          </form>
         </div>
       </div>
     </div>
@@ -2232,127 +2221,6 @@
     @keyframes wdSpin { to { transform: rotate(360deg); } }
   </style>
 
-  <!-- Modal: Iscrizione & Login Affiliazioni (Nome, Cognome, Telefono, Email, Password) -->
-  <div class="modal-overlay" id="affiliateAuthModal" style="display:none;" onclick="if(event.target===this && isAffiliateAuthenticated()) closeAffiliateAuthModal()">
-    <div class="modal-card" style="max-width:440px;">
-      <div class="modal-head" style="align-items:flex-start; border-bottom:none; padding-bottom:0;">
-        <div style="display:flex; flex-direction:column; gap:4px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:24px;">🤝</span>
-            <span style="font-size:18px; font-weight:800; color:var(--text-main);" id="authModalHeading">Accedi ad Affiliazioni</span>
-          </div>
-          <span style="font-size:12.5px; color:var(--text-muted);" id="authModalSubheading">Gestisci le tue provvigioni e il tuo codice invito</span>
-        </div>
-        <button type="button" class="btn-modal-close" id="btnAuthClose" onclick="closeAffiliateAuthModal()" title="Chiudi" style="display:none;">✕</button>
-      </div>
-
-      <!-- Tab Switch: Accedi vs Iscriviti -->
-      <div class="auth-tab-switch" style="display:flex; gap:8px; margin: 18px 0 16px; background:rgba(255,255,255,0.04); padding:4px; border-radius:10px;">
-        <button type="button" class="auth-tab-btn active" id="tabAffLogin" onclick="switchAffAuthTab('login')" style="flex:1; padding:9px; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; background:var(--primary); color:#fff; font-family:inherit; transition:all 0.2s;">
-          Accedi
-        </button>
-        <button type="button" class="auth-tab-btn" id="tabAffRegister" onclick="switchAffAuthTab('register')" style="flex:1; padding:9px; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; background:transparent; color:var(--text-muted); font-family:inherit; transition:all 0.2s;">
-          Iscriviti
-        </button>
-      </div>
-
-      <!-- Alert Error -->
-      <div id="affAuthAlertError" style="display:none; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:#fca5a5; line-height:1.4;">
-        <span id="affAuthAlertErrorText">Errore</span>
-      </div>
-
-      <!-- Form Iscrizione (Nome, Cognome, Telefono, Email, Password) -->
-      <form id="affRegisterForm" style="display:none;" onsubmit="handleAffRegisterSubmit(event)">
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom:12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="affRegFirstName">Nome *</label>
-            <input type="text" class="form-input" id="affRegFirstName" placeholder="Es: Mario" required>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="affRegLastName">Cognome *</label>
-            <input type="text" class="form-input" id="affRegLastName" placeholder="Es: Rossi" required>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="affRegPhone">Numero di telefono *</label>
-          <input type="tel" class="form-input" id="affRegPhone" placeholder="Es: +39 333 1234567" required>
-        </div>
-
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="affRegEmail">Indirizzo Email *</label>
-          <input type="email" class="form-input" id="affRegEmail" placeholder="mario.rossi@email.it" required>
-        </div>
-
-        <div class="form-group" style="margin-bottom:18px;">
-          <label class="form-label" for="affRegPassword">Password *</label>
-          <div class="password-input-wrap" style="position:relative;">
-            <input type="password" class="form-input" id="affRegPassword" placeholder="Crea una password sicura" oninput="checkAffPasswordRules(this.value)" required style="padding-right:40px;">
-            <button type="button" class="btn-toggle-eye" onclick="toggleAffPasswordVisibility('affRegPassword', this)" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:16px; color:var(--text-muted);" title="Mostra/Nascondi password">👁️</button>
-          </div>
-
-          <!-- Real-Time Password Requirements Checklist -->
-          <div id="affPasswordRulesBox" class="password-rules-box">
-            <div style="font-weight:700; color:var(--text-muted); margin-bottom:2px; font-size:11px;">
-              Criteri di sicurezza password:
-            </div>
-            <div class="pwd-rule-item" id="affRuleMinLength">
-              <span class="rule-icon" id="affIconMinLength">✖</span>
-              <span>Minimo 8 caratteri</span>
-            </div>
-            <div class="pwd-rule-item" id="affRuleUppercase">
-              <span class="rule-icon" id="affIconUppercase">✖</span>
-              <span>Almeno una lettera maiuscola (A-Z)</span>
-            </div>
-            <div class="pwd-rule-item" id="affRuleNumber">
-              <span class="rule-icon" id="affIconNumber">✖</span>
-              <span>Almeno un numero (0-9)</span>
-            </div>
-            <div class="pwd-rule-item" id="affRuleSpecial">
-              <span class="rule-icon" id="affIconSpecial">✖</span>
-              <span>Almeno un carattere speciale (!@#$%^&*...)</span>
-            </div>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-modal-save" id="btnAffRegisterSubmit" style="width:100%; justify-content:center; padding:12px; font-size:14px; margin-bottom:12px;">
-          <span>🚀</span>
-          <span>Iscriviti e crea codice</span>
-        </button>
-
-        <div style="text-align:center; font-size:12.5px; color:var(--text-muted);">
-          Hai già un account? <button type="button" onclick="switchAffAuthTab('login')" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer; font-family:inherit; text-decoration:underline;">Accedi</button>
-        </div>
-      </form>
-
-      <!-- Form Login (Email, Password) -->
-      <form id="affLoginForm" onsubmit="handleAffLoginSubmit(event)">
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="affLoginEmail">Indirizzo Email *</label>
-          <input type="email" class="form-input" id="affLoginEmail" placeholder="mario.rossi@email.it" required>
-        </div>
-
-        <div class="form-group" style="margin-bottom:18px;">
-          <label class="form-label" for="affLoginPassword">Password *</label>
-          <div class="password-input-wrap" style="position:relative;">
-            <input type="password" class="form-input" id="affLoginPassword" placeholder="••••••••" required style="padding-right:40px;">
-            <button type="button" class="btn-toggle-eye" onclick="toggleAffPasswordVisibility('affLoginPassword', this)" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:16px; color:var(--text-muted);" title="Mostra/Nascondi password">👁️</button>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-modal-save" id="btnAffLoginSubmit" style="width:100%; justify-content:center; padding:12px; font-size:14px; margin-bottom:12px;">
-          <span>🔐</span>
-          <span>Accedi alle mie affiliazioni</span>
-        </button>
-
-        <div style="text-align:center; font-size:12.5px; color:var(--text-muted);">
-          Non hai ancora un account affiliato? <button type="button" onclick="switchAffAuthTab('register')" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer; font-family:inherit; text-decoration:underline;">Iscriviti subito</button>
-        </div>
-      </form>
-
-    </div>
-  </div>
-
   <!-- Modal: Metodo di Pagamento per Liquidazione -->
   <div class="modal-overlay" id="paymentMethodModal" style="display:none;" onclick="if(event.target===this) closePaymentMethodModal()">
     <div class="modal-card">
@@ -2680,63 +2548,71 @@
       return rawMsg || "Credenziali non valide. Verifica email e password.";
     }
 
-    // Gestione visualizzazione schermate (loading, login, register, forgot, reset, confirm, dashboard)
-    function showAffView(viewName) {
-      const views = {
-        loading: document.getElementById("affLoadingView"),
-        login: document.getElementById("affLoginView"),
-        register: document.getElementById("affRegisterView"),
-        forgot: document.getElementById("affForgotView"),
-        reset: document.getElementById("affResetPasswordView"),
-        confirm: document.getElementById("affConfirmEmailView"),
-        dashboard: document.getElementById("affDashboardView")
-      };
-      const userPillWrap = document.getElementById("userPillWrap");
-      const btnTopbarAuth = document.getElementById("btnTopbarAuth");
+    // Gestione visualizzazione schermate (loading, login, register, confirm, dashboard)
+    function switchAffTab(tabName) {
+      const loginPanel = document.getElementById("affLoginView");
+      const regPanel = document.getElementById("affRegisterView");
+      const btnLogin = document.getElementById("btnTabLogin");
+      const btnReg = document.getElementById("btnTabRegister");
+      const heading = document.getElementById("affAuthHeading");
+      const subtitle = document.getElementById("affLoginSubtitle");
+      const loginErr = document.getElementById("affLoginAlertError");
+      const regErr = document.getElementById("affRegisterAlertError");
+      if (loginErr) loginErr.style.display = "none";
+      if (regErr) regErr.style.display = "none";
 
-      Object.keys(views).forEach(k => {
-        if (!views[k]) return;
-        if (k === viewName) {
-          views[k].style.display = k === 'loading' ? 'flex' : 'block';
-        } else {
-          views[k].style.display = 'none';
+      if (tabName === "register") {
+        if (loginPanel) loginPanel.style.display = "none";
+        if (regPanel) regPanel.style.display = "block";
+        if (btnReg) { btnReg.style.background = "var(--primary)"; btnReg.style.color = "#fff"; }
+        if (btnLogin) { btnLogin.style.background = "transparent"; btnLogin.style.color = "var(--text-muted)"; }
+        if (heading) heading.textContent = currentSession ? "Attiva il tuo Profilo Affiliato" : "Iscriviti al Programma Affiliazioni";
+        if (subtitle) subtitle.textContent = currentSession
+          ? "Sei già connesso con il tuo account BarPilot. Completa questi dati per generare il tuo codice invito."
+          : "Crea il tuo account e genera subito il tuo codice referral permanente.";
+        if (!currentSession) {
+          const emailInput = document.getElementById("affViewRegEmail");
+          const pwdGroup = document.getElementById("affViewRegPasswordGroup");
+          const pwdInput = document.getElementById("affViewRegPassword");
+          if (emailInput) emailInput.readOnly = false;
+          if (pwdGroup) pwdGroup.style.display = "block";
+          if (pwdInput) pwdInput.required = true;
         }
-      });
+        checkAffPasswordRules(document.getElementById("affViewRegPassword")?.value || "");
+      } else {
+        if (loginPanel) loginPanel.style.display = "block";
+        if (regPanel) regPanel.style.display = "none";
+        if (btnLogin) { btnLogin.style.background = "var(--primary)"; btnLogin.style.color = "#fff"; }
+        if (btnReg) { btnReg.style.background = "transparent"; btnReg.style.color = "var(--text-muted)"; }
+        if (heading) heading.textContent = "Accesso riservato. Effettua il login per accedere alla tua dashboard affiliato.";
+        if (subtitle) subtitle.textContent = "Accedi con email e password del tuo account BarPilot Affiliazioni.";
+      }
+    }
 
-      if (viewName === 'login') {
-        const loginErr = document.getElementById("affLoginAlertError");
-        if (loginErr) loginErr.style.display = 'none';
+    function showAffView(viewName) {
+      const vLoading = document.getElementById("affLoadingView");
+      const vAuthGate = document.getElementById("affAuthGate");
+      const vConfirm = document.getElementById("affConfirmEmailView");
+      const vDashboard = document.getElementById("affDashboardView");
+      const userPillWrap = document.getElementById("userPillWrap");
+
+      if (vLoading) vLoading.style.display = viewName === "loading" ? "flex" : "none";
+      if (vAuthGate) vAuthGate.style.display = (viewName === "login" || viewName === "register") ? "block" : "none";
+      if (vConfirm) vConfirm.style.display = viewName === "confirm" ? "block" : "none";
+      if (vDashboard) vDashboard.style.display = viewName === "dashboard" ? "block" : "none";
+
+      if (viewName === "login" || viewName === "register") {
+        switchAffTab(viewName);
       }
 
-      if (viewName === 'dashboard') {
-        if (userPillWrap) userPillWrap.style.display = 'flex';
-        if (btnTopbarAuth) btnTopbarAuth.style.display = 'none';
-      } else {
-        if (userPillWrap) userPillWrap.style.display = 'none';
-        if (btnTopbarAuth) btnTopbarAuth.style.display = 'inline-flex';
+      if (userPillWrap) {
+        userPillWrap.style.display = viewName === "dashboard" ? "flex" : "none";
       }
     }
 
     // Apre la schermata di iscrizione pulita per nuovi utenti
     function openAffRegisterView() {
-      const emailInput = document.getElementById("affViewRegEmail");
-      const pwdGroup = document.getElementById("affViewRegPasswordGroup");
-      const pwdInput = document.getElementById("affViewRegPassword");
-      const titleEl = document.getElementById("affRegViewTitle");
-      const subEl = document.getElementById("affRegViewSubtitle");
-      const btnSubmit = document.getElementById("btnAffViewRegSubmit");
-      const errBox = document.getElementById("affRegisterAlertError");
-      if (errBox) errBox.style.display = "none";
-
-      if (!currentSession) {
-        if (emailInput) { emailInput.readOnly = false; }
-        if (pwdGroup) pwdGroup.style.display = "block";
-        if (pwdInput) pwdInput.required = true;
-        if (titleEl) titleEl.textContent = "Iscriviti al Programma Affiliazioni";
-        if (subEl) subEl.textContent = "Crea il tuo profilo e genera il tuo codice referral univoco permanente.";
-        if (btnSubmit) btnSubmit.innerHTML = `<span>🚀</span> <span>Iscriviti e crea codice</span>`;
-      }
-      showAffView('register');
+      showAffView("register");
     }
 
     // Apre il modal di recupero password (uguale all'app BarPilot) precompilando l'email
