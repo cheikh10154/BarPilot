@@ -655,6 +655,9 @@ async function finalizePendingBarRegistrationOnPaymentSuccess(method = "stripe_c
               bonus: regJson.bonusAmount || 0
             });
             bc.close();
+            const bcBars = new BroadcastChannel("barpilot_bars_sync");
+            bcBars.postMessage({ type: "new_bar_registered", barId: registeredBarId });
+            bcBars.close();
           } catch (_) {}
         }
       }

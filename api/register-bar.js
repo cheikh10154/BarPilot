@@ -7,7 +7,14 @@
 // 5. Invio email di benvenuto via send-welcome-email
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://cprxxxlgaofopmogeuer.supabase.co";
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwcnh4eGxnYW9mb3Btb2dldWVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzg1OTQsImV4cCI6MjEwODQxNDU5NH0.wuB9OUgmYo8n1xeJsGl-YpyzVRwg8Sr4k3XAKaYltRI";
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwcnh4eGxnYW9mb3Btb2dldWVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzg1OTQsImV4cCI6MjEwODQxNDU5NH0.wuB9OUgmYo8n1xeJsGl-YpyzVRwg8Sr4k3XAKaYltRI";
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || SUPABASE_ANON_KEY;
+
+function getServiceRoleKey() {
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || '';
+  if (k && (k.startsWith('sb_secret_') || k.includes('service_role'))) return k;
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || null;
+}
 
 async function supabaseFetch(endpoint, options = {}) {
   const url = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${endpoint}`;
@@ -69,7 +76,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Accesso non autorizzato. Solo il Super Admin può eliminare i bar.' });
     }
 
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || (SUPABASE_KEY.includes("service_role") ? SUPABASE_KEY : null);
+    const serviceRoleKey = getServiceRoleKey();
     if (!serviceRoleKey) {
       return res.status(500).json({ error: 'SUPABASE_SERVICE_ROLE_KEY mancante sul server.' });
     }
@@ -178,9 +185,13 @@ export default async function handler(req, res) {
     }
   }
 
-  // GET: Restituisce l'elenco dei bar direttamente da Supabase Authentication > Users
+  // GET: Restituisce l'elenco dei bar da Supabase Authentication > Users + tabella public.bars
   if (req.method === 'GET') {
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || (SUPABASE_KEY.includes("service_role") ? SUPABASE_KEY : null);
+    const serviceRoleKey = getServiceRoleKey();
+    const barUsersMap = new Map();
+    const seenEmails = new Set();
+    let authUsersTotal = 0;
+
     if (serviceRoleKey) {
       try {
         const adminUsersUrl = `${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/admin/users?page=1&per_page=500`;
@@ -193,8 +204,7 @@ export default async function handler(req, res) {
         if (aRes.ok) {
           const aData = await aRes.json();
           const usersList = aData.users || (Array.isArray(aData) ? aData : []);
-
-          const barUsersMap = new Map();
+          authUsersTotal = usersList.length;
 
           // 1. Bar presenti direttamente come account in auth.users
           usersList.forEach(u => {
@@ -202,7 +212,7 @@ export default async function handler(req, res) {
             const email = (u.email || meta.email || '').trim().toLowerCase();
             const hasExplicitBar = Boolean(
               meta.bar_name || meta.barName || meta["Nome bar"] || meta.bar_registered_id ||
-              u.bar_name || u.business_name || meta.account_type === 'bar' || meta.is_bar === true
+              u.bar_name || u.business_name || meta.account_type === 'bar' || meta.user_type === 'bar' || meta.is_bar === true
             );
 
             // Escludi chi ha is_bar === false o chi è un puro affiliato privo di dati bar
@@ -211,14 +221,19 @@ export default async function handler(req, res) {
 
             if (hasExplicitBar || (!isExplicitlyNonBar && !isPureAffiliate && email)) {
               const barId = meta.bar_registered_id || u.id;
+              if (email) seenEmails.add(email);
               barUsersMap.set(barId, {
                 id: barId,
                 authId: u.id,
                 email: email,
                 name: meta.bar_name || meta.barName || meta["Nome bar"] || meta.business_name || (email ? `Bar ${email.split('@')[0]}` : "Nuovo Bar"),
+                bar_name: meta.bar_name || meta.barName || meta["Nome bar"] || meta.business_name || "",
                 owner: meta.owner_name || meta.ownerName || meta.full_name || meta.name || "-",
+                owner_name: meta.owner_name || meta.ownerName || meta.full_name || meta.name || "-",
                 city: meta.city || meta["Città"] || meta.citta || "-",
-                phone: meta.phone || meta.Phone || meta.phone_number || meta.telefono || "-",
+                phone: meta.phone || meta.Phone || meta.phone_number || meta.telefono || u.phone || "-",
+                vat_number: meta.vat_number || meta.partita_iva || meta["Partita IVA"] || meta.piva || "",
+                invite_code: meta.invite_code || meta.codice_invito || meta["Codice Invito"] || meta.promo_code || "",
                 plan: meta.plan || 'BarPilot Pro 59€',
                 status: meta.status || 'trial',
                 created_at: u.created_at,
@@ -237,14 +252,17 @@ export default async function handler(req, res) {
               const refEmail = (r.referred_email || r.email || '').trim().toLowerCase();
               const refBarId = r.bar_id || r.id || (refEmail ? `bar_${refEmail.replace(/[^a-z0-9]/g, '_')}` : `bar_${Math.random().toString(36).substring(2, 9)}`);
 
-              if (!barUsersMap.has(refBarId)) {
+              if (!barUsersMap.has(refBarId) && (!refEmail || !seenEmails.has(refEmail))) {
                 const matchedAuthUser = usersList.find(au => (au.email || '').trim().toLowerCase() === refEmail);
+                if (refEmail) seenEmails.add(refEmail);
                 barUsersMap.set(refBarId, {
                   id: refBarId,
                   authId: matchedAuthUser ? matchedAuthUser.id : u.id,
                   email: refEmail,
                   name: r.referred_bar_name || r.bar_name || (refEmail ? `Bar ${refEmail.split('@')[0]}` : "Nuovo Bar"),
+                  bar_name: r.referred_bar_name || r.bar_name || "",
                   owner: r.referred_owner_name || r.referred_bar_name || r.owner_name || "-",
+                  owner_name: r.referred_owner_name || r.referred_bar_name || r.owner_name || "-",
                   city: r.referred_city || r.city || "-",
                   phone: r.referred_phone || r.phone || "-",
                   plan: r.plan || 'BarPilot Pro 59€',
@@ -266,19 +284,78 @@ export default async function handler(req, res) {
               }
             });
           });
-
-          const finalBarList = Array.from(barUsersMap.values());
-          return res.status(200).json({
-            success: true,
-            source: 'auth.users',
-            authUsersTotal: usersList.length,
-            total: finalBarList.length,
-            users: finalBarList
-          });
         }
       } catch (errAuth) {
         console.warn('[Register Bar GET] Errore fetch auth.users:', errAuth.message);
       }
+    }
+
+    // 3. Integra anche i bar presenti nella tabella public.bars (sempre aggiornata ad ogni iscrizione)
+    try {
+      const barsKeys = [SUPABASE_KEY];
+      if (SUPABASE_ANON_KEY && SUPABASE_ANON_KEY !== SUPABASE_KEY) barsKeys.push(SUPABASE_ANON_KEY);
+      for (const apiKey of barsKeys) {
+        const bRes = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/bars?select=*&order=created_at.desc`, {
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`
+          }
+        });
+        if (bRes.ok) {
+          const rows = await bRes.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            rows.forEach(b => {
+              const email = (b.email || '').trim().toLowerCase();
+              if (barUsersMap.has(b.id) || (email && seenEmails.has(email))) return;
+              if (email) seenEmails.add(email);
+              const barName = b.bar_name || b.name || (email ? `Bar ${email.split('@')[0]}` : "Nuovo Bar");
+              barUsersMap.set(b.id, {
+                id: b.id,
+                authId: b.id,
+                email: email,
+                name: barName,
+                bar_name: barName,
+                owner: b.owner_name || "-",
+                owner_name: b.owner_name || "-",
+                city: b.city || "-",
+                phone: b.phone || "-",
+                vat_number: b.vat_number || "",
+                invite_code: b.invite_code || "",
+                plan: b.plan || 'BarPilot Pro 59€',
+                status: b.status || 'trial',
+                created_at: b.created_at,
+                trial_start_date: b.created_at,
+                user_metadata: {
+                  account_type: 'bar',
+                  is_bar: true,
+                  bar_name: barName,
+                  owner_name: b.owner_name || "-",
+                  city: b.city || "-",
+                  phone: b.phone || "-",
+                  vat_number: b.vat_number || "",
+                  invite_code: b.invite_code || "",
+                  plan: b.plan || 'BarPilot Pro 59€',
+                  status: b.status || 'trial'
+                }
+              });
+            });
+            break;
+          }
+        }
+      }
+    } catch (barsErr) {
+      console.warn('[Register Bar GET] Errore fetch public.bars:', barsErr.message);
+    }
+
+    if (barUsersMap.size > 0) {
+      const finalBarList = Array.from(barUsersMap.values()).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+      return res.status(200).json({
+        success: true,
+        source: authUsersTotal > 0 ? 'auth.users+bars' : 'public.bars',
+        authUsersTotal,
+        total: finalBarList.length,
+        users: finalBarList
+      });
     }
 
     try {
@@ -352,7 +429,7 @@ export default async function handler(req, res) {
     console.log(`[Register Bar] Inizio registrazione per ${cleanBarName} (${normalizedEmail})`);
 
     // 0. Sincronizzazione diretta su auth.users (Locale, Città, Titolare, Telefono, Piano, Stato & Codice invito) tramite Supabase Admin API
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || (SUPABASE_KEY.includes("service_role") ? SUPABASE_KEY : null);
+    const serviceRoleKey = getServiceRoleKey();
     if (userId && serviceRoleKey) {
       try {
         const adminUrl = `${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/admin/users/${encodeURIComponent(userId)}`;
@@ -574,35 +651,35 @@ export default async function handler(req, res) {
     const barId = existingBar ? existingBar.id : ('bar_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5));
     const subId = existingBar?.subscription_id || ('sub_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5));
 
-    // 2. Inserisci / Aggiorna il record in public.bars
-    const barPayload = {
-      id: barId,
-      owner_id: userId || null,
-      name: cleanBarName,
-      business_name: cleanBarName,
-      vat_number: cleanVat,
-      tax_code: cleanVat,
-      email: normalizedEmail,
-      phone: cleanPhone,
-      city: cleanCity,
-      address: cleanAddress,
-      country: 'IT',
-      status: existingBar ? existingBar.status : 'trial',
-      subscription_id: subId,
-      notes: cleanInviteCode ? `Registrato da ${cleanOwner} - Codice partner/promo: ${cleanInviteCode.toUpperCase()}` : `Registrato da ${cleanOwner} - Prova 14 giorni`,
-      invite_code: existingBar ? existingBar.invite_code : (cleanInviteCode ? cleanInviteCode.toUpperCase() : null),
-      referred_by_affiliate_id: existingBar ? existingBar.referred_by_affiliate_id : (matchedAffiliate ? matchedAffiliate.id : null),
-      updated_at: now.toISOString()
-    };
-
-    if (!existingBar) {
-      barPayload.created_at = now.toISOString();
+    // 2. Inserisci / Aggiorna il record in public.bars (schema esatto public.bars)
+    const isUuid = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    const barsRowId = isUuid(userId) ? userId : (isUuid(existingBar?.id) ? existingBar.id : null);
+    if (barsRowId) {
+      const barRowPayload = {
+        id: barsRowId,
+        email: normalizedEmail,
+        bar_name: cleanBarName,
+        owner_name: cleanOwner,
+        phone: cleanPhone,
+        city: cleanCity,
+        vat_number: cleanVat,
+        invite_code: existingBar ? (existingBar.invite_code || null) : (cleanInviteCode ? cleanInviteCode.toUpperCase() : null),
+        plan: 'BarPilot Pro 59€',
+        status: existingBar ? existingBar.status : 'trial',
+        updated_at: now.toISOString()
+      };
+      if (!existingBar) {
+        barRowPayload.created_at = now.toISOString();
+      }
+      try {
+        await supabaseFetch('bars?on_conflict=email', {
+          method: 'POST',
+          body: JSON.stringify(barRowPayload)
+        });
+      } catch (barUpsertErr) {
+        console.warn('[Register Bar] Upsert public.bars note:', barUpsertErr.message);
+      }
     }
-
-    await supabaseFetch('bars', {
-      method: 'POST',
-      body: JSON.stringify(barPayload)
-    });
 
     // 3. Inserisci in public.bar_members se abbiamo userId
     if (userId) {

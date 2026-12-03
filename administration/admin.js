@@ -219,12 +219,12 @@ class AdminConsole {
   // ==========================================================================
   mapAuthUserToBar(u) {
     const meta = u.user_metadata || u.raw_user_meta_data || {};
-    const barName = u.name || meta.bar_name || meta.barName || meta["Nome bar"] || meta.business_name || (u.email ? `Bar ${u.email.split('@')[0]}` : "Nuovo Bar");
-    const ownerName = u.owner || meta.owner_name || meta.ownerName || meta.full_name || meta.fullName || meta.display_name || meta.name || meta.affiliate_name || (meta.first_name ? `${meta.first_name} ${meta.last_name || ''}`.trim() : null) || "-";
+    const barName = u.bar_name || u.name || meta.bar_name || meta.barName || meta["Nome bar"] || meta.business_name || (u.email ? `Bar ${u.email.split('@')[0]}` : "Nuovo Bar");
+    const ownerName = u.owner_name || u.owner || meta.owner_name || meta.ownerName || meta.full_name || meta.fullName || meta.display_name || meta.name || meta.affiliate_name || (meta.first_name ? `${meta.first_name} ${meta.last_name || ''}`.trim() : null) || "-";
     const city = u.city || u["Città"] || meta.city || meta["Città"] || meta.citta || "-";
     const phone = u.phone || meta.phone || meta.Phone || meta.phone_number || meta.telefono || meta.affiliate_phone || "-";
     const address = u.address || meta.address || meta.indirizzo || (city !== "-" ? `Via Centrale 1, ${city}` : "-");
-    const inviteCode = meta["Codice invito"] || meta["Codice Invito"] || meta.codice_invito || meta.invite_code || meta.promo_code || u.inviteCode || "";
+    const inviteCode = u.invite_code || meta["Codice invito"] || meta["Codice Invito"] || meta.codice_invito || meta.invite_code || meta.promo_code || u.inviteCode || "";
     const vatNumber = u.vat_number || u.vatNumber || u.piva || meta.vat_number || meta.vatNumber || meta.partita_iva || meta["Partita IVA"] || meta.piva || "";
     const createdAt = u.created_at ? new Date(u.created_at) : (u.rawCreatedAt ? new Date(u.rawCreatedAt) : new Date());
     const trialEnd = u.trial_end ? new Date(u.trial_end) : (meta.trial_end_date ? new Date(meta.trial_end_date) : (meta.trial_end ? new Date(meta.trial_end) : new Date(createdAt.getTime() + 14 * 24 * 3600 * 1000)));
@@ -284,14 +284,14 @@ class AdminConsole {
       try {
         let authUsersLoaded = false;
 
-        // Metodo 1: Endpoint serverless /api/register-bar (usa Service Role Key per interrogare auth/v1/admin/users)
+        // Metodo 1: Endpoint serverless /api/register-bar (usa Service Role Key per interrogare auth/v1/admin/users + public.bars)
         try {
           const apiRes = await fetch("/api/register-bar", {
             headers: { "x-admin-pin": "101540" }
           });
           if (apiRes.ok) {
             const apiData = await apiRes.json();
-            if (apiData.success && Array.isArray(apiData.users)) {
+            if (apiData.success && Array.isArray(apiData.users) && apiData.users.length > 0) {
               this.data.bars = apiData.users.filter(u => this.isBarUser(u)).map(u => this.mapAuthUserToBar(u));
               authUsersLoaded = true;
             }
@@ -300,7 +300,23 @@ class AdminConsole {
           console.warn("[Admin] Note /api/register-bar GET:", apiErr);
         }
 
-        // Metodo 2: Vista PostgreSQL auth_users (diretto Supabase REST su auth.users)
+        // Metodo 2: Tabella public.bars direttamente da Supabase REST
+        if (!authUsersLoaded) {
+          try {
+            const barsRes = await fetch(`${this.supabaseConfig.url}/rest/v1/bars?select=*&order=created_at.desc`, { headers });
+            if (barsRes.ok) {
+              const barRows = await barsRes.json();
+              if (Array.isArray(barRows) && barRows.length > 0) {
+                this.data.bars = barRows.map(u => this.mapAuthUserToBar(u));
+                authUsersLoaded = true;
+              }
+            }
+          } catch (barsErr) {
+            console.warn("[Admin] Note /rest/v1/bars:", barsErr);
+          }
+        }
+
+        // Metodo 3: Vista PostgreSQL auth_users (diretto Supabase REST su auth.users)
         if (!authUsersLoaded) {
           try {
             const viewRes = await fetch(`${this.supabaseConfig.url}/rest/v1/auth_users?select=*&order=created_at.desc`, { headers });
@@ -967,6 +983,12 @@ class AdminConsole {
           }
         };
         this.affiliatesChannelBound = true;
+        this.barsChannel = new BroadcastChannel("barpilot_bars_sync");
+        this.barsChannel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === "new_bar_registered") {
+            this.syncWithSupabase(false);
+          }
+        };
       } catch (_) {}
     }
   }
