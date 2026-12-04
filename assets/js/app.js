@@ -8856,7 +8856,7 @@ async function handleAuthSubmit(e) {
 
     // NON inviare l'email di benvenuto/conferma prima del pagamento riuscito al checkout!
     // L'account, il bar su Supabase e il link di conferma vengono creati e inviati solo al checkout dopo pagamento riuscito.
-    window.location.href = "pro.html";
+    window.location.href = (promoCode && promoCode.trim()) ? "/pro.html" : "/basic.html";
     return;
   } else {
     // 3. ACCESSO AL GESTIONALE: Verifica delle credenziali nel database (Locale & Supabase)
