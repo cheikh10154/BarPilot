@@ -8206,7 +8206,10 @@ function openAuthScreen(tab) {
 
 function updateRegisterTrialButtonText(days) {
   const btn = document.getElementById("authSubmitBtn");
-  if (!btn || currentAuthMode !== "register") return;
+  const extraFields = document.getElementById("registerExtraFields");
+  const isRegisterVisible = (typeof currentAuthTab !== "undefined" && currentAuthTab === "register") ||
+                            (extraFields && extraFields.style.display !== "none");
+  if (!btn || !isRegisterVisible) return;
   const isFr = window.i18n && window.i18n.currentLang === "fr";
   btn.textContent = isFr
     ? `🚀 Créer un bar et activer ${days} jours d'essai`
@@ -8254,7 +8257,7 @@ function verifyPartnerCodeInput(val) {
         updateRegisterTrialButtonText(7);
       }
     } catch (_) {}
-  }, 250);
+  }, 100);
 }
 window.verifyPartnerCodeInput = verifyPartnerCodeInput;
 

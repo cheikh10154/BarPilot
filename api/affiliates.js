@@ -2168,25 +2168,27 @@ async function handleUserAffiliateRequest(req, res) {
         }
 
         try {
-          const affRes = await supabaseFetch(`affiliates?code=eq.${encodeURIComponent(code)}&limit=1`);
-          if (affRes.ok) {
-            const rows = await affRes.json();
-            if (rows && rows.length > 0) {
-              const row = rows[0];
-              if (row.status === 'suspended') {
-                return res.status(200).json({ valid: false, code, status: 'suspended', message: "Codice partner temporaneamente sospeso." });
+          for (const col of ['affiliate_code', 'code']) {
+            const affRes = await supabaseFetch(`affiliates?${col}=ilike.${encodeURIComponent(code)}&limit=1`);
+            if (affRes.ok) {
+              const rows = await affRes.json();
+              if (rows && rows.length > 0) {
+                const row = rows[0];
+                if (row.status === 'suspended') {
+                  return res.status(200).json({ valid: false, code, status: 'suspended', message: "Codice partner temporaneamente sospeso." });
+                }
+                return res.status(200).json({
+                  valid: true,
+                  code: (row.affiliate_code || row.code || code).toUpperCase(),
+                  affiliate_id: row.id,
+                  name: row.full_name || row.name || '',
+                  email: row.email,
+                  user_id: row.user_id || row.id || null,
+                  phone: row.phone || '',
+                  status: row.status || 'active',
+                  message: "Codice affiliazione valido."
+                });
               }
-              return res.status(200).json({
-                valid: true,
-                code: row.code,
-                affiliate_id: row.id,
-                name: row.name || '',
-                email: row.email,
-                user_id: row.user_id || null,
-                phone: row.phone || '',
-                status: row.status || 'active',
-                message: "Codice affiliazione valido."
-              });
             }
           }
         } catch (_) {}
