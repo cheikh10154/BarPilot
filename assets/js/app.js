@@ -1393,6 +1393,7 @@ function calculateDashboardStatistics(period = "today") {
         id: p.id,
         name: p.name,
         category: p.category,
+        image: p.image || "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=150&h=150&fit=crop",
         salesCount: p.salesCount || 10,
         revenue: Math.round(((p.salesCount || 10) * (Number(p.price) || 0)) * 100) / 100,
         price: Number(p.price) || 0
@@ -2102,7 +2103,7 @@ function renderDashboard() {
           <td style="font-weight:700; color:var(--text-muted); width:28px;">${idx + 1}</td>
           <td>
             <div class="product-row-flex">
-              <img src="${p.image}" class="product-thumb-sm" alt="${p.name}">
+              <img src="${p.image || 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=150&h=150&fit=crop'}" class="product-thumb-sm" alt="${p.name}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=150&h=150&fit=crop';">
               <span style="font-weight:600;">${p.name}</span>
             </div>
           </td>
