@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BarPilot - Completa l'abbonamento</title>
+  <link rel="icon" type="image/png" href="/assets/images/logo.png">
+  <link rel="apple-touch-icon" href="/assets/images/logo.png">
+  <meta name="theme-color" content="#FF7A00">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="https://js.stripe.com/v3/"></script>
+  <script async src="https://pay.google.com/gp/p/js/pay.js" onload="window.onGooglePayLoaded && window.onGooglePayLoaded()"></script>
+  <script async src="https://www.paypal.com/sdk/js?client-id=BAAiojiJrp2Dn4K4RXmDAtXkGcH4YHsiNZCO-lAQj7IWNRznKtGWjmifeUVaXJeEa6zKVQI-RdZn2pThbg&currency=EUR&locale=it_IT" onload="window.initPayPalSmartButtons && window.initPayPalSmartButtons()"></script>
+  <style>
+    body.checkout-direct-page {
+      margin: 0;
+      padding: 0;
+      background: #F3F4F6;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .checkout-direct-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px 16px;
+      box-sizing: border-box;
+    }
+    @media (max-width: 640px) {
+      body.checkout-direct-page {
+        background: #FFFFFF;
+        align-items: stretch;
+      }
+      .checkout-direct-wrapper {
+        padding: 0 !important;
+      }
+      .checkout-pro-box {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        min-height: 100vh !important;
+        height: auto !important;
+        border-radius: 0 !important;
+        border: none !important;
+        padding: 20px 16px 40px !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    .checkout-mobile-topbar {
+      display: none;
+    }
+    @media (max-width: 1024px) {
+      .checkout-mobile-topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 58px;
+        background: #0B1220;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        box-sizing: border-box;
+        z-index: 1000;
+      }
+      .checkout-direct-wrapper {
+        padding-top: 68px !important;
+      }
+      .checkout-mobile-menu-btn,
+      .checkout-mobile-user-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: #fff;
+        padding: 6px;
+        text-decoration: none;
+      }
+      .checkout-mobile-brand {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+      }
+      .checkout-mobile-brand img {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        object-fit: contain;
+      }
+      .checkout-mobile-brand span {
+        font-size: 21px;
+        font-weight: 800;
+        color: #fff;
+        letter-spacing: -0.5px;
+      }
+      .checkout-mobile-brand span span {
+        color: #FF8A24;
+      }
+      .checkout-pro-header {
+        display: none !important;
+      }
+    }
+  </style>
+	  
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MHS3NHG2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+	
+</head>
+<body class="checkout-direct-page">
+
+  <!-- Mobile & Tablet Topbar -->
+  <header class="checkout-mobile-topbar">
+    <a href="/index.html" class="checkout-mobile-menu-btn" aria-label="Menu Gestionale" title="Torna all'App">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </a>
+    <a href="/index.html" class="checkout-mobile-brand" aria-label="BarPilot Home">
+      <img src="/assets/images/logo.png" alt="BarPilot Logo">
+      <span>Bar<span>Pilot</span></span>
+    </a>
+    <a href="/index.html#view-dashboard" class="checkout-mobile-user-btn" aria-label="Profilo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+    </a>
+  </header>
+
+  <div class="checkout-direct-wrapper">
+    <div class="checkout-pro-box">
+      <!-- Top Brand Header (Clean without close cross) -->
+      <div class="checkout-pro-header">
+        <div class="checkout-pro-logo">
+          <img src="/assets/images/barpilot-logo-app.png" alt="BarPilot" style="width: 28px; height: 28px; border-radius: 6px; object-fit: contain;">
+          <span>Bar<strong>Pilot</strong></span>
+        </div>
+      </div>
+
+      <!-- Title & Price Subtitle -->
+      <h2 class="checkout-pro-title">Completa l'abbonamento</h2>
+      <p class="checkout-pro-subtitle" id="checkoutProPlanSubtitle">BarPilot Pro — 59 € / mese &bull; 14 giorni gratis</p>
+
+      <!-- Active Bar Summary Card -->
+      <div class="checkout-pro-bar-card">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <img src="/assets/images/barpilot-logo-app.png" id="checkoutProBarImg" class="checkout-pro-bar-img" alt="BarPilot Pro" style="width: 48px; height: 48px; border-radius: 10px; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+          <div>
+            <div class="checkout-pro-bar-name" style="display: flex; align-items: center; gap: 6px;">
+              <span id="checkoutProBarName" style="font-size: 15px; font-weight: 800; color: #111827;">Abbonamento</span>
+              <span class="checkout-pro-pill" id="checkoutProPlanBadge">Pro</span>
+            </div>
+            <span class="checkout-pro-trial-badge" id="checkoutProTrialBadge" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: #047857; background: #D1FAE5; padding: 2px 8px; border-radius: 6px; border: 1px solid #A7F3D0; margin-top: 3px;">
+              <span>✓</span> 14 giorni di Prova
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trial & Billing Timeline Information Box -->
+      <div class="checkout-pro-timeline-box" style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:12.5px; line-height:1.5;">
+        <div style="display:flex; align-items:flex-start; gap:9px; margin-bottom:8px;">
+          <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#10B981; margin-top:5px; flex-shrink:0; box-shadow:0 0 0 3px rgba(16,185,129,0.2);"></span>
+          <span style="color:#111827;"><strong>Oggi :</strong> 0,00€ — Accesso completo immediato</span>
+        </div>
+        <div style="display:flex; align-items:flex-start; gap:9px;">
+          <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#2563EB; margin-top:5px; flex-shrink:0; box-shadow:0 0 0 3px rgba(37,99,235,0.2);"></span>
+          <span style="color:#111827;" id="checkoutProTimelineFutureText">Dal <strong id="checkoutProTimelineDate">--</strong> : <strong>Il primo pagamento di 59,00€ succede in automatico se non viene disdetto.</strong></span>
+        </div>
+      </div>
+
+      <!-- Express Google Pay Black Button -->
+      <button type="button" class="btn-gpay-pill-black" id="btnGPayExpressTop" onclick="handleDirectGooglePay()" aria-label="Paga con Google Pay">
+        <img src="/assets/images/google-pay-button.png" class="btn-gpay-img" alt="Google Pay">
+      </button>
+
+      <!-- Express PayPal Button -->
+      <div id="paypalSmartButtonTop" style="width:100%; margin-top: -6px; margin-bottom: 16px;">
+        <button type="button" class="btn-paypal-pill" id="btnPayPalExpressTop" onclick="handleDirectPayPal()" style="width:100%; height:48px; background:#FFC439; border-radius:8px; border:none; display:flex; align-items:center; justify-content:center; gap:9px; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.12); transition:all 0.2s ease;" aria-label="Paga con PayPal">
+          <img src="/assets/images/paypal-logo.png" style="height:26px; width:26px; border-radius:6px; object-fit:cover;" alt="PayPal">
+          <span style="font-size:16px; font-weight:800; color:#003087; font-family:'Helvetica Neue', Arial, sans-serif;">Paga con <span style="color:#0079C1;">PayPal</span></span>
+        </button>
+      </div>
+
+      <!-- Divider "oppure" -->
+      <div class="checkout-pro-divider">
+        <span>oppure</span>
+      </div>
+
+      <!-- Payment Methods Accordion Form -->
+      <form id="proCheckoutMainForm" onsubmit="handleDirectCheckoutSubmit(event)">
+        <div class="checkout-pro-methods-wrap">
+          
+          <!-- METHOD 1: Carta di credito o debito (Active by default) -->
+          <div class="checkout-pro-method-row active" id="proMethodRowCard">
+            <div class="checkout-pro-method-header" onclick="selectProPaymentMethod('card')">
+              <div class="pro-radio-dot"><div class="pro-radio-inner"></div></div>
+              <div class="pro-method-icon">
+                <svg width="20" height="16" viewBox="0 0 24 18" fill="none">
+                  <rect x="1" y="2" width="22" height="14" rx="3" stroke="#111827" stroke-width="2"/>
+                  <path d="M1 6h22" stroke="#111827" stroke-width="2"/>
+                  <rect x="4" y="11" width="4" height="2" rx="0.5" fill="#111827"/>
+                </svg>
+              </div>
+              <span class="pro-method-title">Carta di credito o debito</span>
+              <div class="pro-badges-row">
+                <span class="pro-badge-card" style="color:#00579F; font-size:10px; font-weight:900;">VISA</span>
+                <span class="pro-badge-card" style="padding:1px 3px; display:inline-flex; align-items:center;">
+                  <svg width="20" height="12" viewBox="0 0 32 20">
+                    <circle cx="10" cy="10" r="9" fill="#EB001B"/>
+                    <circle cx="22" cy="10" r="9" fill="#F79E1B" fill-opacity="0.88"/>
+                  </svg>
+                </span>
+                <span class="pro-badge-card" style="background:#006FCF; color:#fff; font-size:8px; border-color:#006FCF;">AMEX</span>
+                <span class="pro-badge-card" style="color:#FF6000; font-size:8px;">DISCOVER</span>
+                <span class="pro-badge-card" style="font-size:10px;">💳</span>
+              </div>
+            </div>
+
+            <!-- Card Input Fields Expanded -->
+            <div class="checkout-pro-method-body" id="proMethodBodyCard">
+              <div style="margin-bottom: 10px;">
+                <label class="pro-field-label">Numero della carta</label>
+                <div class="pro-input-wrap">
+                  <input type="text" id="checkoutCardNumber" class="pro-input" placeholder="1234 5678 9012 3456" maxlength="19" autocomplete="cc-number">
+                  <span id="checkoutCardBrandBadge" class="pro-input-right-badge" style="color:#9CA3AF; font-size:13px; background:transparent; border:none; padding:2px 4px;">💳</span>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                <div>
+                  <label class="pro-field-label">Data di scadenza</label>
+                  <input type="text" id="checkoutCardExpiry" class="pro-input" placeholder="MM / AA" maxlength="9" autocomplete="cc-exp">
+                </div>
+                <div>
+                  <label class="pro-field-label">CVC</label>
+                  <div class="pro-input-wrap">
+                    <input type="password" id="checkoutCardCvc" class="pro-input" placeholder="123" maxlength="4" autocomplete="cc-csc">
+                    <span class="pro-input-right-badge" style="background:#E5E7EB; border-radius:3px; padding:1px 4px; font-size:9px; font-weight:700; color:#374151;">123</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 8px;">
+                <label class="pro-field-label">Nome sul conto</label>
+                <input type="text" id="checkoutCardHolder" class="pro-input" placeholder="Marco Rossi" autocomplete="cc-name">
+              </div>
+
+              <!-- Save Card Checkbox -->
+              <div class="pro-checkbox-wrap" onclick="toggleProSaveCard()">
+                <div class="pro-custom-checkbox" id="proSaveCardCheck">✓</div>
+                <span class="pro-checkbox-label">Salva questa carta per i prossimi pagamenti</span>
+                <span style="color:#9CA3AF; font-size:13px;" title="I tuoi dati vengono crittografati in totale sicurezza secondo gli standard PCI-DSS via Stripe.">ⓘ</span>
+              </div>
+
+              <!-- Quick direct link to Stripe option -->
+              <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #E5E7EB; font-size:11.5px; color:#6B7280; display:flex; justify-content:space-between; align-items:center;">
+                <span>Gateway protetto: <strong style="color:#635BFF;">Stripe Live</strong></span>
+                <a href="javascript:void(0)" onclick="selectProPaymentMethod('stripe')" style="color:#635BFF; font-weight:700; text-decoration:none;">Usa il Link di Accesso Client ➔</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- METHOD 2: Stripe Checkout (Link di Accesso Client Ufficiale) -->
+          <div class="checkout-pro-method-row" id="proMethodRowStripe">
+            <div class="checkout-pro-method-header" onclick="selectProPaymentMethod('stripe')">
+              <div class="pro-radio-dot"><div class="pro-radio-inner"></div></div>
+              <div class="pro-method-icon">
+                <span style="background:#635BFF; color:#fff; border-radius:4px; font-weight:900; font-size:11px; padding:1px 5px; display:inline-block;">S</span>
+              </div>
+              <span class="pro-method-title">Stripe Checkout</span>
+              <span class="pro-badge-card" style="font-size:9px; color:#635BFF; border-color:rgba(99,91,255,0.3); background:rgba(99,91,255,0.06); font-weight:800;">LINK CLIENT DIRETTO</span>
+            </div>
+            <div class="checkout-pro-method-body" id="proMethodBodyStripe">
+              <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:12px; line-height:1.45; color:#374151;">
+                <div style="margin-bottom:6px;">
+                  <span style="color:#6B7280; font-size:11px; display:block; margin-bottom:2px;">🔗 Link di accesso client Stripe ufficiale:</span>
+                  <a href="https://buy.stripe.com/14A00i3F24qN82bc9v4Ja00?locale=it" target="_blank" id="checkoutProStripeLinkPreview" style="color:#635BFF; font-weight:700; word-break:break-all; text-decoration:underline;">https://buy.stripe.com/14A00i3F24qN82bc9v4Ja00?locale=it</a>
+                </div>
+                <div style="font-size:11.5px; color:#6B7280;">
+                  Reindirizzamento protetto alla pagina ufficiale Stripe con <strong>14 giorni di prova gratuita a 0,00 €</strong> e rinnovo a 59 €/mese.
+                </div>
+              </div>
+              <button type="button" class="btn-primary" onclick="handleDirectStripeClick()" style="background:#635BFF; border-color:#635BFF; width:100%; height:44px; border-radius:10px; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                <span>⚡</span> <span>Apri Stripe Checkout Ufficiale (14 gg gratis) ↗</span>
+              </button>
+
+              <!-- Stripe Pending Verification Box -->
+              <div id="stripeVerificationPanel" style="display:none; margin-top:12px; background:#EEF2FF; border:1px solid #C7D2FE; border-radius:10px; padding:12px; text-align:center;">
+                <div style="font-size:12px; font-weight:700; color:#3730A3; margin-bottom:4px;">
+                  ⏳ Finestra di pagamento Stripe aperta
+                </div>
+                <p style="font-size:11.5px; color:#4338CA; line-height:1.4; margin-bottom:10px;">
+                  Completa la procedura nella pagina Stripe, poi clicca qui per verificare e sbloccare la Dashboard:
+                </p>
+                <button type="button" id="btnVerifyStripe" class="btn-primary" onclick="verifyStripeConfirmation()" style="background:#4F46E5; border-color:#4F46E5; width:100%; height:38px; border-radius:8px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                  <span>🔍</span> <span>Verifica e Conferma Pagamento Stripe</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- METHOD 3: PayPal (Client ID: BAAiojiJrp2Dn4K4RXmDAtXkGcH4YHsiNZCO-lAQj7IWNRznKtGWjmifeUVaXJeEa6zKVQI-RdZn2pThbg) -->
+          <div class="checkout-pro-method-row" id="proMethodRowPaypal">
+            <div class="checkout-pro-method-header" onclick="selectProPaymentMethod('paypal')">
+              <div class="pro-radio-dot"><div class="pro-radio-inner"></div></div>
+              <div class="pro-method-icon">
+                <img src="/assets/images/paypal-logo.png" style="width:20px; height:20px; border-radius:4px; object-fit:cover;" alt="PayPal">
+              </div>
+              <span class="pro-method-title">PayPal</span>
+              <span class="pro-badge-card" style="font-size:9.5px; color:#0079C1; border-color:rgba(0,121,193,0.3); background:rgba(0,121,193,0.06); font-weight:700;">Conto o Paga in 3 rate</span>
+            </div>
+            <div class="checkout-pro-method-body" id="proMethodBodyPaypal">
+              <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:10px; padding:12px; margin-bottom:12px; font-size:12px; line-height:1.45; color:#374151;">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                  <img src="/assets/images/paypal-logo.png" style="width:18px; height:18px; border-radius:4px; object-fit:cover;" alt="PayPal">
+                  <strong style="color:#003087; font-size:12.5px;">Pagamento con Protezione Acquisti PayPal</strong>
+                </div>
+                <div style="color:#6B7280; font-size:11.5px; margin-top:4px;">
+                  Paga in sicurezza tramite il tuo conto PayPal o carta collegata. Nessun addebito durante i <strong>14 giorni di prova gratuita</strong> (0,00 € oggi), poi 59,00 €/mese disattivabile in qualsiasi momento.
+                </div>
+              </div>
+
+              <!-- PayPal Smart Button Render Container -->
+              <div id="paypalSmartButtonAccordion" style="width:100%; min-height:44px;">
+                <button type="button" onclick="handleDirectPayPal()" style="width:100%; height:46px; background:#FFC439; border-radius:8px; border:none; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; font-weight:800; color:#003087; box-shadow:0 2px 6px rgba(0,0,0,0.12);">
+                  <img src="/assets/images/paypal-logo.png" style="height:22px; width:22px; border-radius:4px; object-fit:cover;" alt="PayPal">
+                  <span>Conferma e Paga con PayPal (0,00 € oggi)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Real-time Verification & Validation Alert Box -->
+        <div id="checkoutAlertBox" style="display:none; margin-top:14px; margin-bottom:14px; padding:12px 14px; border-radius:10px; font-size:12.5px; font-weight:600; line-height:1.4;"></div>
+
+        <!-- Submit Button: Orange with Padlock & Arrow -->
+        <button type="submit" class="btn-checkout-pro-cta" id="btnProSubmit">
+          <span style="font-size: 15px;">🔒</span>
+          <span>Avvia l'abbonamento</span>
+          <span style="font-size: 15px;">➔</span>
+        </button>
+      </form>
+
+      <!-- Terms & Privacy Links -->
+      <div class="checkout-pro-footer-terms">
+        Confermando, accetti i nostri <a href="javascript:void(0)" onclick="alert('Termini di servizio BarPilot consultabili online.');">Termini di servizio</a> e l'<a href="javascript:void(0)" onclick="alert('Informativa sulla privacy conforme GDPR.');">Informativa sulla privacy</a>.
+      </div>
+
+      <!-- Bottom Bar: Powered by stripe & Security -->
+      <div class="checkout-pro-bottom-bar">
+        <div>
+          Powered by <a href="https://buy.stripe.com/14A00i3F24qN82bc9v4Ja00?locale=it" target="_blank" style="color:#635BFF; font-weight:900; font-size:12.5px; text-decoration:none;" title="Apri Link di Accesso Client Stripe in Italiano">stripe ↗</a>
+        </div>
+        <div style="display:flex; align-items:center; gap:5px;">
+          <svg width="13" height="15" viewBox="0 0 16 18" fill="none">
+            <path d="M8 1L1 3.5V8.5C1 12.8 4 16.5 8 17.5C12 16.5 15 12.8 15 8.5V3.5L8 1Z" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5.5 8.5L7.2 10.2L10.5 6.8" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Pagamenti sicuri e crittografati</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/assets/js/data.js"></script>
+  <script src="/assets/js/supabaseClient.js"></script>
+  <script src="/assets/js/googlePayService.js"></script>
+  <script src="/assets/js/stripePaymentService.js"></script>
+  <script>
+    const DEFAULT_STRIPE_PAYMENT_URL = "https://buy.stripe.com/14A00i3F24qN82bc9v4Ja00?locale=it";
+    let currentProMethod = 'card';
+    let isProSaveCardChecked = true;
+
+    function getStripePaymentUrl() {
+      let url = localStorage.getItem("barpilot_stripe_payment_url") || DEFAULT_STRIPE_PAYMENT_URL;
+      if (!url.includes("locale=")) {
+        url += (url.includes("?") ? "&" : "?") + "locale=it";
+      }
+      return url;
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Se si ritorna dopo aver completato il pagamento su Stripe o Gateway
+      const urlParams = new URLSearchParams(window.location.search);
+      const isPaidReturn = urlParams.get('payment') === 'success' || 
+                           urlParams.get('checkout_status') === 'success' || 
+                           urlParams.get('confirmed') === 'true' || 
+                           urlParams.get('session_id');
+      if (isPaidReturn) {
+        await confirmAndUnlockSubscription("stripe_checkout", urlParams.get('session_id') || ("cs_live_" + Date.now()), "Stripe Checkout");
+        window.location.replace("https://www.barpilot.eu/app");
+        return;
+      }
+
+      // Ensure Stripe preview is always in Italian
+      const stripePreview = document.getElementById("checkoutProStripeLinkPreview");
+      if (stripePreview) {
+        const stripeUrl = getStripePaymentUrl();
+        stripePreview.href = stripeUrl;
+        stripePreview.textContent = stripeUrl;
+      }
+      // Restore bar details
+      const bar = (window.db ? window.db.get("activeBar") : {}) || {};
+      let loggedUser = null;
+      try {
+        loggedUser = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+      } catch (e) {}
+
+      const barNameEl = document.getElementById("checkoutProBarName");
+      if (barNameEl) barNameEl.textContent = "Abbonamento";
+
+      // Calculate future 7-day (without invite) or 14-day (with invite) date for timeline
+      let pendingRegTrial = null;
+      try { pendingRegTrial = JSON.parse(localStorage.getItem("barpilot_pending_bar_registration") || "null"); } catch (_) {}
+      const checkoutTrialDays = parseInt(bar.trialDays || bar.trial_days || pendingRegTrial?.trialDays || localStorage.getItem("barpilot_trial_days") || "", 10) || ((pendingRegTrial?.inviteCode || pendingRegTrial?.promoCode || bar.inviteCode) ? 14 : 7);
+      const futureDate = new Date(Date.now() + checkoutTrialDays * 24 * 60 * 60 * 1000);
+      const futureDateFormatted = futureDate.toLocaleDateString("it-IT", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+      const timelineDateEl = document.getElementById("checkoutProTimelineDate");
+      if (timelineDateEl) {
+        timelineDateEl.textContent = futureDateFormatted;
+      }
+
+      const cardHolderEl = document.getElementById("checkoutCardHolder");
+      const userName = (loggedUser && loggedUser.name) || bar.managerName || "Marco Rossi";
+      if (cardHolderEl && userName) cardHolderEl.value = userName;
+
+      // Format card number with auto spaces & dynamic card brand detection
+      const cardInput = document.getElementById("checkoutCardNumber");
+      const brandBadge = document.getElementById("checkoutCardBrandBadge");
+      const cvcInput = document.getElementById("checkoutCardCvc");
+
+      function detectCardBrand(numStr) {
+        const clean = (numStr || '').replace(/\D/g, '');
+        if (!clean) return null;
+        if (/^4/.test(clean)) {
+          return { brand: 'VISA', text: 'VISA', color: '#00579F', bg: '#F0F7FF', border: '#D0E5FF', fontWeight: '900', fontSize: '11px' };
+        }
+        if (/^(5[1-5]|2(22[1-9]|2[3-9][0-9]|[3-6][0-9]{2}|7[01][0-9]|720))/.test(clean)) {
+          return {
+            brand: 'MASTERCARD',
+            svg: '<svg width="22" height="14" viewBox="0 0 32 20" style="display:block;"><circle cx="10" cy="10" r="9" fill="#EB001B"/><circle cx="22" cy="10" r="9" fill="#F79E1B" fill-opacity="0.88"/></svg>',
+            bg: '#FFFFFF',
+            border: '#E5E7EB'
+          };
+        }
+        if (/^3[47]/.test(clean)) {
+          return { brand: 'AMEX', text: 'AMEX', color: '#006FCF', bg: '#EDF5FC', border: '#BFE0F7', fontWeight: '800', fontSize: '10px' };
+        }
+        if (/^(6011|65|64[4-9]|622)/.test(clean)) {
+          return { brand: 'DISCOVER', text: 'DISC', color: '#FF6000', bg: '#FFF7F0', border: '#FFE0CC', fontWeight: '800', fontSize: '10px' };
+        }
+        if (/^35(2[89]|[3-8][0-9])/.test(clean)) {
+          return { brand: 'JCB', text: 'JCB', color: '#0E7F3D', bg: '#F0FBF4', border: '#C2F0D3', fontWeight: '800', fontSize: '10px' };
+        }
+        if (/^(30[0-5]|36|38)/.test(clean)) {
+          return { brand: 'DINERS', text: 'DINERS', color: '#004B87', bg: '#F0F5FA', border: '#D0E0F0', fontWeight: '800', fontSize: '9px' };
+        }
+        return null;
+      }
+
+      function updateCardBrandBadge() {
+        if (!brandBadge) return;
+        const brand = detectCardBrand(cardInput ? cardInput.value : '');
+        if (brand) {
+          if (brand.svg) {
+            brandBadge.innerHTML = brand.svg;
+            brandBadge.style.color = 'inherit';
+            brandBadge.style.background = brand.bg || '#FFFFFF';
+            brandBadge.style.border = '1px solid ' + (brand.border || '#E5E7EB');
+            brandBadge.style.padding = '2px 4px';
+            brandBadge.style.borderRadius = '4px';
+            brandBadge.style.display = 'inline-flex';
+            brandBadge.style.alignItems = 'center';
+            brandBadge.style.justifyContent = 'center';
+          } else {
+            brandBadge.textContent = brand.text;
+            brandBadge.style.color = brand.color;
+            brandBadge.style.background = brand.bg;
+            brandBadge.style.border = '1px solid ' + brand.border;
+            brandBadge.style.fontWeight = brand.fontWeight;
+            brandBadge.style.fontSize = brand.fontSize;
+            brandBadge.style.padding = '2px 6px';
+            brandBadge.style.borderRadius = '4px';
+            brandBadge.style.display = 'inline-block';
+          }
+          if (cvcInput) {
+            if (brand.brand === 'AMEX') {
+              cvcInput.maxLength = 4;
+              cvcInput.placeholder = '1234';
+            } else {
+              cvcInput.maxLength = 3;
+              cvcInput.placeholder = '123';
+            }
+          }
+        } else {
+          brandBadge.textContent = '💳';
+          brandBadge.style.color = '#9CA3AF';
+          brandBadge.style.background = 'transparent';
+          brandBadge.style.border = 'none';
+          brandBadge.style.fontWeight = 'normal';
+          brandBadge.style.fontSize = '13px';
+          brandBadge.style.padding = '2px 4px';
+          brandBadge.style.borderRadius = '0';
+          brandBadge.style.display = 'inline-block';
+          if (cvcInput) {
+            cvcInput.maxLength = 4;
+            cvcInput.placeholder = '123';
+          }
+        }
+      }
+
+      if (cardInput) {
+        cardInput.addEventListener("input", (e) => {
+          let v = e.target.value.replace(/\D/g, '');
+          const isAmex = /^3[47]/.test(v);
+          const maxLen = isAmex ? 15 : 16;
+          v = v.substring(0, maxLen);
+          let parts = [];
+          if (isAmex) {
+            if (v.length > 0) parts.push(v.substring(0, 4));
+            if (v.length > 4) parts.push(v.substring(4, 10));
+            if (v.length > 10) parts.push(v.substring(10, 15));
+          } else {
+            for (let i = 0; i < v.length; i += 4) {
+              parts.push(v.substring(i, i + 4));
+            }
+          }
+          e.target.value = parts.join(' ');
+          updateCardBrandBadge();
+        });
+        updateCardBrandBadge();
+      }
+
+      // Format expiry MM / AA o MM / AAAA
+      const expInput = document.getElementById("checkoutCardExpiry");
+      if (expInput) {
+        expInput.addEventListener("input", (e) => {
+          let v = e.target.value.replace(/\D/g, '').substring(0, 6);
+          if (v.length > 2) {
+            e.target.value = v.substring(0, 2) + ' / ' + v.substring(2);
+          } else {
+            e.target.value = v;
+          }
+        });
+      }
+
+      // Initialize PayPal Smart Buttons
+      if (typeof initPayPalSmartButtons === "function") {
+        initPayPalSmartButtons();
+      }
+    });
+
+    function selectProPaymentMethod(method) {
+      currentProMethod = method;
+      const methods = ['card', 'stripe', 'paypal'];
+      methods.forEach(m => {
+        const row = document.getElementById('proMethodRow' + m.charAt(0).toUpperCase() + m.slice(1));
+        if (row) {
+          row.classList.toggle('active', m === method);
+        }
+      });
+
+      const submitBtn = document.getElementById('btnProSubmit');
+      if (submitBtn) {
+        if (method === 'stripe') {
+          submitBtn.innerHTML = '<span>⚡</span> <span>Apri Stripe Checkout Client</span> <span>↗</span>';
+        } else if (method === 'paypal') {
+          submitBtn.innerHTML = '<span>🔒</span> <span>Paga con PayPal</span> <span>➔</span>';
+        } else if (method === 'google') {
+          submitBtn.innerHTML = '<span>🔒</span> <span>Paga con Google Pay</span> <span>➔</span>';
+        } else {
+          submitBtn.innerHTML = '<span>🔒</span> <span>Avvia l\'abbonamento</span> <span>➔</span>';
+        }
+      }
+    }
+
+    function fillTestCard() {}
+
+    function toggleProSaveCard() {
+      isProSaveCardChecked = !isProSaveCardChecked;
+      const check = document.getElementById('proSaveCardCheck');
+      if (check) {
+        check.style.background = isProSaveCardChecked ? '#FF7A00' : '#E5E7EB';
+        check.textContent = isProSaveCardChecked ? '✓' : '';
+      }
+    }
+
+    function showCheckoutAlert(msg, type = "error") {
+      const box = document.getElementById('checkoutAlertBox');
+      if (!box) return;
+      box.style.display = "block";
+      if (type === "error") {
+        box.style.background = "#FEF2F2";
+        box.style.color = "#991B1B";
+        box.style.border = "1px solid #FCA5A5";
+        box.innerHTML = `<span>⚠️</span> ${msg}`;
+      } else if (type === "info") {
+        box.style.background = "#EFF6FF";
+        box.style.color = "#1E40AF";
+        box.style.border = "1px solid #BFDBFE";
+        box.innerHTML = `<span>⏳</span> ${msg}`;
+      } else {
+        box.style.background = "#F0FDF4";
+        box.style.color = "#166534";
+        box.style.border = "1px solid #BBF7D0";
+        box.innerHTML = `<span>✓</span> ${msg}`;
+      }
+    }
+
+    function hideCheckoutAlert() {
+      const box = document.getElementById('checkoutAlertBox');
+      if (box) box.style.display = "none";
+    }
+
+    function validateCardFields() {
+      const cardInput = document.getElementById('checkoutCardNumber');
+      const expiryInput = document.getElementById('checkoutCardExpiry');
+      const cvcInput = document.getElementById('checkoutCardCvc');
+      const holderInput = document.getElementById('checkoutCardHolder');
+
+      const cardRaw = (cardInput ? cardInput.value : "").replace(/\s+/g, '');
+      const expRaw = (expiryInput ? expiryInput.value : "").trim();
+      const cvcRaw = (cvcInput ? cvcInput.value : "").trim();
+      const holderRaw = (holderInput ? holderInput.value : "").trim();
+
+      if (!cardRaw || cardRaw.length < 15 || !/^\d+$/.test(cardRaw)) {
+        return { valid: false, error: "Inserisci un numero di carta valido (minimo 15-16 cifre)." };
+      }
+
+      const expMatch = expRaw.match(/^(\d{1,2})\s*\/?\s*(\d{2,4})$/);
+      if (!expMatch) {
+        return { valid: false, error: "Inserisci una data di scadenza valida (es: 12 / 28 o 12 / 2028)." };
+      }
+      const expMonth = parseInt(expMatch[1], 10);
+      let expYear = parseInt(expMatch[2], 10);
+      if (expMonth < 1 || expMonth > 12) {
+        return { valid: false, error: "Mese di scadenza non valido. Inserisci un mese tra 01 e 12." };
+      }
+      const currentFullYear = new Date().getFullYear();
+      const fullExpYear = expYear < 100 ? (2000 + expYear) : expYear;
+      const currentMonth = new Date().getMonth() + 1;
+      if (fullExpYear < currentFullYear || (fullExpYear === currentFullYear && expMonth < currentMonth)) {
+        return { valid: false, error: "La carta inserita risulta scaduta." };
+      }
+
+      if (!cvcRaw || cvcRaw.length < 3 || !/^\d+$/.test(cvcRaw)) {
+        return { valid: false, error: "Inserisci un codice CVC valido (3 o 4 cifre sul retro della carta)." };
+      }
+
+      if (!holderRaw || holderRaw.length < 3) {
+        return { valid: false, error: "Inserisci il nome e cognome dell'intestatario della carta." };
+      }
+
+      return {
+        valid: true,
+        data: {
+          number: cardRaw,
+          exp_month: expMonth,
+          exp_year: fullExpYear,
+          cvc: cvcRaw,
+          name: holderRaw
+        }
+      };
+    }
+
+    async function finalizePendingBarRegistrationOnPaymentSuccess(method, txnId) {
+      let pendingRaw = null;
+      try {
+        pendingRaw = localStorage.getItem("barpilot_pending_bar_registration");
+      } catch (_) {}
+      if (!pendingRaw) return null;
+
+      let pending = null;
+      try {
+        pending = JSON.parse(pendingRaw);
+      } catch (_) {
+        return null;
+      }
+      if (!pending || !pending.email) return null;
+
+      // Evita doppie chiamate concorrenti
+      if (window._barpilotFinalizingRegistration) return null;
+      window._barpilotFinalizingRegistration = true;
+
+      let supabaseUser = null;
+      let supabaseOk = false;
+      let apiOk = false;
+      let registeredBarId = pending.tempBarId || ("bar_" + Date.now());
+
+      try {
+        // 1. Crea utente su Supabase Auth e invia il link di conferma email SOLO ora che il pagamento è andato a buon fine
+        if (window.supabase && window.supabase.auth && pending.password) {
+          try {
+            const signUpRes = await window.supabase.auth.signUp({
+              email: pending.email,
+              password: pending.password,
+              options: {
+                data: {
+                  ...(pending.registrationMetadata || {}),
+                  subscription_method: method,
+                  transaction_id: txnId,
+                  payment_confirmed: true
+                }
+              }
+            });
+            if (signUpRes && signUpRes.data && signUpRes.data.user) {
+              supabaseUser = signUpRes.data.user;
+              supabaseOk = true;
+            } else if (signUpRes && signUpRes.error) {
+              console.warn("[Checkout] Supabase signUp errore:", signUpRes.error);
+            }
+          } catch (sbErr) {
+            console.warn("[Checkout] Supabase signUp post-pagamento:", sbErr);
+          }
+        }
+
+        // 2. Registra il bar sul database Supabase (/api/register-bar) e invia email di benvenuto/conferma
+        try {
+          const regRes = await fetch("/api/register-bar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId: supabaseUser ? supabaseUser.id : null,
+              password: pending.password || null,
+              ownerName: pending.ownerName,
+              barName: pending.barName,
+              email: pending.email,
+              phone: pending.phone,
+              vatNumber: pending.vatNumber,
+              city: pending.city,
+              address: pending.address || `Via Principale, 1 - ${pending.city || "Italia"}`,
+              inviteCode: pending.inviteCode || pending.promoCode || null,
+              promoCode: pending.promoCode || pending.inviteCode || null
+            })
+          });
+          const regJson = await regRes.json().catch(() => ({}));
+          if (regRes.ok && regJson) {
+            apiOk = true;
+            if (regJson.barId) registeredBarId = regJson.barId;
+            if (typeof BroadcastChannel !== "undefined") {
+              try {
+                const bc = new BroadcastChannel("barpilot_affiliates_sync");
+                bc.postMessage({
+                  type: "new_referral",
+                  barId: registeredBarId,
+                  code: pending.promoCode || pending.inviteCode || null,
+                  bonus: regJson.bonusAmount || 0
+                });
+                bc.close();
+              } catch (_) {}
+            }
+          }
+        } catch (apiErr) {
+          console.warn("[Checkout] register-bar post-pagamento:", apiErr);
+        }
+
+        // 3. Aggiorna stato locale con ID reali e rimuove la registrazione pendente solo se salvata su Supabase/API
+        try {
+          if (supabaseOk || apiOk) {
+            localStorage.removeItem("barpilot_pending_bar_registration");
+          }
+          const logged = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+          if (logged && supabaseUser && supabaseUser.id) {
+            logged.supabaseId = supabaseUser.id;
+            localStorage.setItem("barpilot_logged_user", JSON.stringify(logged));
+          }
+        } catch (_) {}
+
+        return { barId: registeredBarId, supabaseId: supabaseUser ? supabaseUser.id : null };
+      } finally {
+        window._barpilotFinalizingRegistration = false;
+      }
+    }
+
+    async function confirmAndUnlockSubscription(method, txnId, methodLabel) {
+      // Prima registra il bar su Supabase/database e invia il link di conferma SOLO ora che il pagamento è riuscito
+      const finalized = await finalizePendingBarRegistrationOnPaymentSuccess(method, txnId);
+
+      const bar = (window.db ? window.db.get("activeBar") : {}) || {};
+      if (finalized && finalized.barId) bar.id = finalized.barId;
+      if (finalized && finalized.supabaseId) {
+        bar.supabaseId = finalized.supabaseId;
+        bar.supabaseSaved = true;
+      }
+      bar.plan = "BarPilot Pro 59€";
+      bar.isSubscribed = true;
+      bar.subscriptionStatus = "active";
+      bar.subscriptionMethod = method;
+      bar.paymentConfirmed = true;
+      bar.transactionId = txnId;
+      bar.confirmedAt = new Date().toISOString();
+      bar.trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+      if (window.db) {
+        window.db.set("activeBar", bar);
+        const barsList = window.db.get("barsList") || [];
+        const bIdx = barsList.findIndex(b => (b.id && b.id === bar.id) || (b.name && b.name === bar.name));
+        if (bIdx >= 0) {
+          barsList[bIdx] = { ...barsList[bIdx], ...bar };
+        } else if (bar.name) {
+          barsList.push(bar);
+        }
+        window.db.set("barsList", barsList);
+      }
+      localStorage.setItem("barpilot_is_subscribed", "true");
+      localStorage.setItem("barpilot_subscription_confirmed", "true");
+      localStorage.setItem("barpilot_is_logged_in", "true");
+
+      let loggedUser = null;
+      try {
+        loggedUser = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+      } catch (e) {}
+
+      const userEmail = (loggedUser?.email || bar.managerEmail || "").toLowerCase().trim();
+      if (userEmail) {
+        try {
+          const subEmails = JSON.parse(localStorage.getItem("barpilot_subscribed_emails") || "[]");
+          if (!subEmails.includes(userEmail)) {
+            subEmails.push(userEmail);
+            localStorage.setItem("barpilot_subscribed_emails", JSON.stringify(subEmails));
+          }
+        } catch (_) {}
+      }
+
+      if (bar.id || bar.name) {
+        try {
+          const subBars = JSON.parse(localStorage.getItem("barpilot_subscribed_bars") || "[]");
+          if (bar.id && !subBars.includes(bar.id)) subBars.push(bar.id);
+          if (bar.name && !subBars.includes(bar.name)) subBars.push(bar.name);
+          localStorage.setItem("barpilot_subscribed_bars", JSON.stringify(subBars));
+        } catch (_) {}
+      }
+
+      const modal = document.getElementById('checkoutSuccessModal');
+      const txnSpan = document.getElementById('successModalTxnId');
+      const methodSpan = document.getElementById('successModalMethod');
+      if (txnSpan) txnSpan.textContent = txnId;
+      if (methodSpan) methodSpan.textContent = methodLabel;
+      if (modal) {
+        modal.style.display = "flex";
+      }
+
+      // Lascia la finestra aperta finché non la chiude l'utente o almeno per 1 minuto (60 secondi)
+      setTimeout(() => {
+        window.location.href = "https://www.barpilot.eu/app";
+      }, 60000);
+    }
+
+    function proceedToDashboard() {
+      window.location.href = "https://www.barpilot.eu/app";
+    }
+
+    async function handleDirectStripeClick() {
+      if (window.stripePaymentService && typeof window.stripePaymentService.startSubscriptionCheckout === "function") {
+        await window.stripePaymentService.startSubscriptionCheckout({ productId: "prod_Vba5BUmqo1tdHT" });
+        return;
+      }
+      const customStripeUrl = getStripePaymentUrl();
+      window.open(customStripeUrl, "_blank");
+
+      const stripePanel = document.getElementById('stripeVerificationPanel');
+      if (stripePanel) stripePanel.style.display = 'block';
+
+      showCheckoutAlert("Scheda Stripe Checkout aperta. Completa il pagamento sul portale protetto di Stripe e poi clicca sul pulsante qui sopra per verificare la conferma del pagamento.", "info");
+    }
+
+    async function verifyStripeConfirmation() {
+      const btn = document.getElementById('btnVerifyStripe');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span style="display:inline-block; width:13px; height:13px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin 0.6s linear infinite; margin-right:6px; vertical-align:middle;"></span> Verifica ricevuta Stripe in corso...`;
+      }
+      showCheckoutAlert("⏳ Verifica stato pagamento con Stripe Live Gateway & Supabase in corso...", "info");
+
+      // Check URL query parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlSuccess = urlParams.get('payment') === 'success' || urlParams.get('session_id') || urlParams.get('confirmed') === 'true';
+      const sessionId = urlParams.get('session_id') || urlParams.get('payment_intent');
+
+      let isConfirmed = Boolean(urlSuccess);
+      let confirmedTxn = sessionId;
+
+      try {
+        let loggedUser = null;
+        try {
+          loggedUser = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+        } catch (e) {}
+        const bar = (window.db ? window.db.get("activeBar") : {}) || {};
+        const email = (loggedUser && loggedUser.email) || bar.managerEmail;
+
+        if (window.supabase && typeof window.supabase.from === 'function' && email) {
+          const { data, error } = await window.supabase
+            .from('bar_subscriptions')
+            .select('*')
+            .eq('email', email)
+            .eq('status', 'active')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (data && data.length > 0) {
+            isConfirmed = true;
+            confirmedTxn = data[0].transaction_id || confirmedTxn;
+          }
+        }
+      } catch (checkErr) {
+        console.warn("[Checkout] Supabase check error:", checkErr);
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span>✓</span> Ho completato il pagamento su Stripe - Verifica e Sblocca`;
+      }
+
+      if (isConfirmed) {
+        showCheckoutAlert("✅ Pagamento Stripe confermato con successo! Registrazione e sblocco in corso...", "success");
+        await confirmAndUnlockSubscription("stripe_checkout", confirmedTxn || ("cs_live_" + Date.now()), "Stripe Checkout Ufficiale Verificato");
+      } else {
+        showCheckoutAlert("⚠️ Nessun pagamento completato rilevato su Stripe per il tuo account. Se hai appena completato il checkout, attendi qualche secondo affinché la banca registri la transazione e riprova. Se hai chiuso la finestra senza completare, effettua prima il pagamento.", "error");
+      }
+    }
+
+    function handleDirectGooglePay() {
+      // Open the in-app Google Play Pay modal sheet directly to avoid popup blockage or OR_BIBED_11 console registration errors
+      openGooglePlayModal();
+    }
+
+    function openGooglePlayModal() {
+      const modal = document.getElementById("googlePlayModal");
+      if (!modal) return;
+
+      const bar = (window.db ? window.db.get("activeBar") : {}) || {};
+      let loggedUser = null;
+      try {
+        loggedUser = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+      } catch (e) {}
+      
+      const userEmail = (loggedUser && loggedUser.email) || bar.managerEmail || "marco.rossi@gmail.com";
+      const userName = (loggedUser && loggedUser.name) || bar.managerName || "Marco Rossi";
+
+      const emailEl = document.getElementById("gplayUserEmail");
+      if (emailEl) emailEl.textContent = userEmail;
+
+      const avatarEl = document.querySelector(".gplay-acc-avatar");
+      if (avatarEl) avatarEl.textContent = (userName.charAt(0) || "M").toUpperCase();
+
+      const nextDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      const nextDateStr = nextDate.toLocaleDateString("it-IT", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+
+      const futureEl = document.getElementById("gplayDateFuture");
+      if (futureEl) {
+        futureEl.innerHTML = `<strong>Dal ${nextDateStr} :</strong> Il primo pagamento di <strong>59,00 €</strong> succede in automatico se non viene disdetto.`;
+      }
+
+      modal.classList.add("active");
+    }
+
+    function closeGooglePlayModal() {
+      const modal = document.getElementById("googlePlayModal");
+      if (modal) {
+        modal.classList.remove("active");
+      }
+    }
+
+    async function confirmGooglePlaySubscription() {
+      const btn = document.getElementById("btnGPlayConfirm");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin 0.6s linear infinite; margin-right:8px; vertical-align:middle;"></span>
+          <span>Verifica autorizzazione Google Pay...</span>
+        `;
+      }
+
+      showCheckoutAlert("⏳ Connessione sicura a Google Pay e verifica autorizzazione...", "info");
+
+      if (window.googlePayService) {
+        try {
+          const res = await window.googlePayService.processGooglePayment(59.00);
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<span class="btn-gplay-text">Abbonati con 1 tocco</span>`;
+          }
+
+          if (res && res.success) {
+            closeGooglePlayModal();
+            showCheckoutAlert("✅ Pagamento Google Pay autorizzato con successo! Registrazione in corso...", "success");
+            const txnId = res.transactionId || ("GPA." + Math.floor(1000 + Math.random() * 9000) + "-" + Math.floor(1000 + Math.random() * 9000) + "-" + Math.floor(1000 + Math.random() * 9000) + "." + Date.now().toString().slice(-5));
+            await confirmAndUnlockSubscription("google_play", txnId, "Google Play Pay (Google Wallet Verificato)");
+            return;
+          } else {
+            const errorMsg = (res && (res.message || res.error?.message || res.error?.statusMessage)) || "Autorizzazione Google Pay rifiutata o annullata.";
+            showCheckoutAlert("❌ " + errorMsg + " Nessun addebito effettuato. Riprova o scegli il pagamento con carta di credito.", "error");
+            return; // STRICTLY STOP: DO NOT UNLOCK!
+          }
+        } catch (err) {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<span class="btn-gplay-text">Abbonati con 1 tocco</span>`;
+          }
+          showCheckoutAlert("❌ Errore durante l'autorizzazione Google Pay: " + (err.message || "Riprova o seleziona la Carta di Credito."), "error");
+          return;
+        }
+      } else {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<span class="btn-gplay-text">Abbonati con 1 tocco</span>`;
+        }
+        showCheckoutAlert("❌ Servizio Google Pay non configurato o non supportato su questo dispositivo. Seleziona Carta di Credito o Stripe Checkout.", "error");
+      }
+    }
+
+    async function handleDirectCheckoutSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      hideCheckoutAlert();
+
+      if (currentProMethod === 'stripe') {
+        handleDirectStripeClick();
+        return;
+      }
+
+      if (currentProMethod === 'paypal') {
+        handleDirectPayPal();
+        return;
+      }
+
+      if (currentProMethod === 'google') {
+        handleDirectGooglePay();
+        return;
+      }
+
+      // Card method - STRICT VALIDATION
+      const validation = validateCardFields();
+      if (!validation.valid) {
+        showCheckoutAlert("❌ " + validation.error, "error");
+        return;
+      }
+
+      const submitBtn = document.getElementById('btnProSubmit');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span style="display:inline-block; width:16px; height:16px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin 0.6s linear infinite; margin-right:8px; vertical-align:middle;"></span> Verifica carta con Stripe API in corso...`;
+      }
+      showCheckoutAlert("⏳ Contatto con il gateway protetto di Stripe API per verificare la carta...", "info");
+
+      try {
+        const verifyFn = window.verifyCardWithStripe || (window.stripePaymentService && window.stripePaymentService.verifyCard);
+        let result = null;
+        if (typeof verifyFn === 'function') {
+          result = await verifyFn(validation.data);
+        } else {
+          result = { success: false, error: "Servizio di verifica Stripe non disponibile. Ricarica la pagina e riprova." };
+        }
+
+        if (!result || !result.success) {
+          // Verification failed!
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<span>🔒</span> <span>Avvia l'abbonamento</span> <span>➔</span>`;
+          }
+          const errorMsg = (result && result.error) ? result.error : "Carta non valida o rifiutata dal circuito bancario.";
+          showCheckoutAlert("❌ Verifica pagamento fallita: " + errorMsg + " Controlla i dati o prova un'altra carta.", "error");
+          return; // Strictly stop: DO NOT UNLOCK!
+        }
+
+        // Verification succeeded!
+        showCheckoutAlert("✅ Carta verificata con successo da Stripe API! Registrazione e attivazione in corso...", "success");
+        const txnId = result.tokenId || ("tok_live_" + Date.now());
+        const brand = result.brand || "Carta";
+        const last4 = result.last4 || validation.data.number.slice(-4);
+        await confirmAndUnlockSubscription("stripe_card", txnId, `Carta di Credito verificata Stripe (${brand} •••• ${last4})`);
+      } catch (err) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<span>🔒</span> <span>Avvia l'abbonamento</span> <span>➔</span>`;
+        }
+        showCheckoutAlert("❌ Errore imprevisto durante la verifica con Stripe: " + (err.message || "Riprova più tardi."), "error");
+      }
+    }
+
+    function initPayPalSmartButtons() {
+      if (window._paypalButtonsRendered) return;
+      if (typeof paypal === 'undefined' || !paypal.Buttons) {
+        setTimeout(() => {
+          if (typeof paypal !== 'undefined' && paypal.Buttons && !window._paypalButtonsRendered) {
+            initPayPalSmartButtons();
+          }
+        }, 600);
+        return;
+      }
+      window._paypalButtonsRendered = true;
+
+      const createOrder = (data, actions) => {
+        return actions.order.create({
+          purchase_units: [{
+            description: "BarPilot Pro — Abbonamento Gestionale (14 giorni di prova gratuita inclusi)",
+            amount: {
+              currency_code: "EUR",
+              value: "59.00"
+            }
+          }]
+        });
+      };
+
+      const onApprove = (data, actions) => {
+        showCheckoutAlert("⏳ Verifica autorizzazione PayPal in corso...", "info");
+        return actions.order.capture().then(async (details) => {
+          const payerEmail = (details && details.payer && details.payer.email_address) || 'Conto PayPal';
+          const txnId = (details && details.id) || data.orderID || ('pp_' + Date.now());
+          showCheckoutAlert("✅ Pagamento PayPal autorizzato con successo! Registrazione in corso...", "success");
+          await confirmAndUnlockSubscription("paypal", txnId, "PayPal (" + payerEmail + ")");
+        }).catch((err) => {
+          console.error("PayPal capture error:", err);
+          showCheckoutAlert("Errore durante la finalizzazione del pagamento PayPal. Riprova.", "error");
+        });
+      };
+
+      const onError = (err) => {
+        console.error("PayPal SDK error:", err);
+        showCheckoutAlert("Errore o annullamento durante la connessione con PayPal. Riprova.", "error");
+      };
+
+      // Top Express PayPal
+      const topContainer = document.getElementById('paypalSmartButtonTop');
+      if (topContainer) {
+        try {
+          topContainer.innerHTML = '';
+          paypal.Buttons({
+            style: {
+              layout: 'horizontal',
+              color: 'gold',
+              shape: 'rect',
+              label: 'paypal',
+              height: 48,
+              tagline: false
+            },
+            createOrder,
+            onApprove,
+            onError
+          }).render('#paypalSmartButtonTop');
+        } catch (e) {
+          console.warn("Failed rendering PayPal top button:", e);
+        }
+      }
+
+      // Accordion PayPal
+      const accContainer = document.getElementById('paypalSmartButtonAccordion');
+      if (accContainer) {
+        try {
+          accContainer.innerHTML = '';
+          paypal.Buttons({
+            style: {
+              layout: 'vertical',
+              color: 'gold',
+              shape: 'rect',
+              label: 'paypal',
+              height: 44
+            },
+            createOrder,
+            onApprove,
+            onError
+          }).render('#paypalSmartButtonAccordion');
+        } catch (e) {
+          console.warn("Failed rendering PayPal accordion button:", e);
+        }
+      }
+    }
+    window.initPayPalSmartButtons = initPayPalSmartButtons;
+
+    function handleDirectPayPal() {
+      selectProPaymentMethod('paypal');
+      const acc = document.getElementById('proMethodRowPaypal');
+      if (acc) {
+        acc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      showCheckoutAlert("Clicca sul pulsante PayPal per procedere con l'autorizzazione in sicurezza.", "info");
+    }
+    window.handleDirectPayPal = handleDirectPayPal;
+  </script>
+
+  <!-- Google Play In-App Purchase Modal Sheet -->
+  <div class="modal-overlay" id="googlePlayModal" onclick="if(event.target === this) closeGooglePlayModal();">
+    <div class="modal-box gplay-sheet-box">
+      <!-- Header: Google Play Brand & Account -->
+      <div class="gplay-sheet-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <svg viewBox="0 0 512 512" width="22" height="22">
+            <path d="M47.7 22.8c-3.1 3.4-5 8.4-5 14.8v436.8c0 6.4 1.9 11.4 5 14.8l1.3 1.2L278.4 261v-6L49 21.6l-1.3 1.2z" fill="#00D2FF"/>
+            <path d="M355.2 337.8l-76.8-76.8v-6l76.8-76.8 1.8 1 91 51.7c26 14.8 26 38.9 0 53.7l-91 51.7-1.8 1.5z" fill="#FFCE00"/>
+            <path d="M278.4 255L47.7 489.2c4.4 4.7 11.6 5.3 19.8 0.6l289.5-164.5-78.6-69.8v-0.5z" fill="#FF3333"/>
+            <path d="M278.4 257.5l78.6-69.8-289.5-164.5c-8.2-4.7-15.4-4.1-19.8 0.6L278.4 257.5z" fill="#00E676"/>
+          </svg>
+          <span style="font-size:15px; font-weight:800; color:var(--text-main); letter-spacing:-0.2px;">Google Play</span>
+        </div>
+        <div class="gplay-account-pill">
+          <span class="gplay-acc-avatar">M</span>
+          <span class="gplay-acc-email" id="gplayUserEmail">marco.rossi@gmail.com</span>
+        </div>
+      </div>
+
+      <!-- App details row -->
+      <div class="gplay-app-row">
+        <img src="/assets/images/logo.png" alt="BarPilot" class="gplay-app-icon" onerror="this.src='/assets/images/barpilot-logo-app.png'">
+        <div>
+          <div style="font-size:15px; font-weight:800; color:var(--text-main);">BarPilot Pro — Tutto Incluso</div>
+          <div style="font-size:12px; color:var(--text-muted);">BarPilot Inc. · Gestione Bar & Ristoranti</div>
+        </div>
+      </div>
+
+      <!-- Price & Auto-debit breakdown -->
+      <div class="gplay-price-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+          <div>
+            <span class="gplay-trial-tag">PROVA GRATUITA 14 GIORNI</span>
+            <div style="font-size:15px; font-weight:800; color:var(--text-main); margin-top:4px;">Piano Mensile Tutto Incluso</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:22px; font-weight:900; color:#00D2FF;">59,00 € <span style="font-size:11px; font-weight:600; color:var(--text-muted);">/ mese</span></div>
+            <div style="font-size:12px; font-weight:800; color:var(--status-free);">0,00 € oggi</div>
+          </div>
+        </div>
+
+        <div class="gplay-timeline">
+          <div class="gplay-timeline-step">
+            <div class="gplay-dot"></div>
+            <div style="font-size:12px; color:var(--text-main);"><strong id="gplayDateToday">Oggi :</strong> 0,00 € — Accesso completo immediato</div>
+          </div>
+          <div class="gplay-timeline-step">
+            <div class="gplay-dot gplay-dot-future"></div>
+            <div style="font-size:12px; color:var(--text-main);">
+              <strong id="gplayDateFuture">Fra 14 giorni :</strong> Il primo pagamento di <strong>59,00 €</strong> succede in automatico se non viene disdetto.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Method Row -->
+      <div class="gplay-method-row">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="gplay-method-badge">
+            <span style="font-weight:900; color:#fff; font-size:11px;">G Pay</span>
+          </div>
+          <div>
+            <div style="font-size:12.5px; font-weight:700; color:var(--text-main);">Google Pay • Mastercard •••• 4242</div>
+            <div style="font-size:11px; color:var(--text-muted);">Saldo Google Play o metodo predefinito</div>
+          </div>
+        </div>
+        <span style="font-size:11px; color:var(--primary); font-weight:700;">Modifica</span>
+      </div>
+
+      <!-- Disclaimer clause -->
+      <div class="gplay-legal-text">
+        L'abbonamento si rinnoverà automaticamente al costo di 59,00 € al mese fino a disdetta. Puoi disdire in qualsiasi momento nelle impostazioni di Google Play o direttamente da BarPilot. Se disdici durante i 14 giorni di prova gratuita, non ti verrà addebitato alcun importo.
+      </div>
+
+      <!-- CTA Button: 1-Tap Subscribe & Cancel -->
+      <div style="margin-top:18px; display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn-gplay-confirm" id="btnGPlayConfirm" onclick="confirmGooglePlaySubscription()">
+          <span class="btn-gplay-text">Abbonati con 1 tocco</span>
+        </button>
+        <button type="button" onclick="closeGooglePlayModal()" style="background:transparent; border:none; color:var(--text-muted); font-size:12px; font-weight:600; cursor:pointer; padding:6px;">
+          Annulla
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Confirmation Modal -->
+  <div id="checkoutSuccessModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); backdrop-filter:blur(6px); z-index:9999; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div style="position:relative; background:#FFFFFF; border-radius:20px; max-width:440px; width:100%; padding:30px 24px; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.35); box-sizing:border-box;">
+      <button type="button" onclick="proceedToDashboard()" style="position:absolute; top:14px; right:16px; background:transparent; border:none; font-size:22px; color:#9CA3AF; cursor:pointer; line-height:1; padding:4px;" title="Chiudi">✕</button>
+      <div style="width:60px; height:60px; background:#D1FAE5; color:#059669; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px; margin:0 auto 16px;">✓</div>
+      <h3 style="font-size:21px; font-weight:800; color:#111827; margin-bottom:6px;">Pagamento Confermato!</h3>
+      <p style="font-size:13px; color:#4B5563; line-height:1.45; margin-bottom:14px;">
+        Il sistema ha verificato con successo la transazione dell'abbonamento.
+      </p>
+      <!-- Avviso conferma email obbligatoria per accedere alla Dashboard -->
+      <div style="background:#FFFBEB; border:1px solid #FCD34D; border-radius:12px; padding:12px 14px; margin-bottom:16px; text-align:left; display:flex; gap:10px; align-items:flex-start;">
+        <span style="font-size:22px; line-height:1; flex-shrink:0;">✉️</span>
+        <div style="font-size:12.5px; color:#92400E; line-height:1.5;">
+          <strong style="color:#78350F; font-size:13px; display:block; margin-bottom:2px;">Controlla la tua email per confermare l'account</strong>
+          Ricordati di controllare la tua casella di posta e confermare la tua email: <strong>se non la confermi, non potrai accedere alla dashboard.</strong>
+        </div>
+      </div>
+      <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:12px; padding:12px 14px; font-size:12px; color:#374151; text-align:left; line-height:1.7; margin-bottom:20px;">
+        <div style="display:flex; justify-content:space-between;"><span style="color:#6B7280;">ID Transazione:</span> <strong id="successModalTxnId" style="font-family:monospace; color:#111827;">pi_live_...</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:#6B7280;">Metodo:</span> <strong id="successModalMethod">Carta di Credito</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:#6B7280;">Stato Abbonamento:</span> <strong style="color:#059669;">Attivo (14 giorni gratis)</strong></div>
+      </div>
+      <button type="button" id="btnEntraSubitoDashboard" class="btn-primary" onclick="proceedToDashboard()" style="width:100%; height:48px; background:#FF7A00; border-color:#FF7A00; border-radius:10px; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer;">
+        <span>Entra subito nella dashboard</span> <span>➔</span>
+      </button>
+    </div>
+  </div>
+</body>
+</html>

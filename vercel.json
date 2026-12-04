@@ -39,6 +39,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "checkout-basic.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "checkout/**",
       "use": "@vercel/static"
     },
@@ -257,6 +261,14 @@
       "dest": "/checkout.html"
     },
     {
+      "src": "^/app/checkout-basic/?$",
+      "dest": "/checkout-basic.html"
+    },
+    {
+      "src": "^/app/checkout-basic.html$",
+      "dest": "/checkout-basic.html"
+    },
+    {
       "src": "^/app/gestisci-abbonamento/?$",
       "dest": "/gestisci-abbonamento.html"
     },
@@ -431,6 +443,14 @@
     {
       "src": "^/checkout.html$",
       "dest": "/checkout.html"
+    },
+    {
+      "src": "^/checkout-basic/?$",
+      "dest": "/checkout-basic.html"
+    },
+    {
+      "src": "^/checkout-basic.html$",
+      "dest": "/checkout-basic.html"
     },
     {
       "src": "^/gestisci-abbonamento/?$",
