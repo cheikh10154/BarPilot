@@ -47,6 +47,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "basic.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "pro/**",
       "use": "@vercel/static"
     },
@@ -233,6 +237,14 @@
       "dest": "/pro.html"
     },
     {
+      "src": "^/app/basic/?$",
+      "dest": "/basic.html"
+    },
+    {
+      "src": "^/app/basic.html$",
+      "dest": "/basic.html"
+    },
+    {
       "src": "^/app/offerta/?$",
       "dest": "/pro.html"
     },
@@ -399,6 +411,14 @@
     {
       "src": "^/pro.html$",
       "dest": "/pro.html"
+    },
+    {
+      "src": "^/basic/?$",
+      "dest": "/basic.html"
+    },
+    {
+      "src": "^/basic.html$",
+      "dest": "/basic.html"
     },
     {
       "src": "^/offerta/?$",
