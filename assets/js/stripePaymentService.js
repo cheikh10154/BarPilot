@@ -174,6 +174,13 @@ window.verifyCardWithStripe = verifyCardWithStripe;
 async function startStripeSubscriptionCheckout(options = {}) {
   const bar = (window.db && window.db.get("activeBar")) || {};
   const session = JSON.parse(localStorage.getItem("barpilot_supabase_session") || "{}");
+  let pendingReg = null;
+  try {
+    pendingReg = JSON.parse(localStorage.getItem("barpilot_pending_bar_registration") || "null");
+  } catch (_) {}
+  const inviteCode = options.inviteCode || pendingReg?.inviteCode || pendingReg?.promoCode || bar.inviteCode || bar.promoCode || localStorage.getItem("barpilot_referral_code") || "";
+  const storedDays = parseInt(options.trialDays || bar.trialDays || bar.trial_days || pendingReg?.trialDays || localStorage.getItem("barpilot_trial_days") || "", 10);
+  const resolvedTrialDays = !isNaN(storedDays) && storedDays > 0 ? storedDays : (inviteCode.trim() ? 14 : 7);
   const isApp = window.location.pathname.startsWith('/app');
   const appPrefix = isApp ? '/app' : '';
   const payload = {
@@ -182,7 +189,8 @@ async function startStripeSubscriptionCheckout(options = {}) {
     email: options.email || bar.managerEmail || session.user?.email,
     barName: options.barName || bar.name,
     productId: options.productId || "prod_Vba5BUmqo1tdHT",
-    trialDays: options.trialDays || 14,
+    inviteCode: inviteCode.trim() || null,
+    trialDays: resolvedTrialDays,
     successUrl: options.successUrl || "https://www.barpilot.eu/app/index.html?checkout_status=success&session_id={CHECKOUT_SESSION_ID}#view-dashboard",
     cancelUrl: options.cancelUrl || `${window.location.origin}${appPrefix}/checkout.html?checkout_status=canceled`
   };

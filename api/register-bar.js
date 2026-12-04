@@ -404,6 +404,7 @@ export default async function handler(req, res) {
     const cleanPhone = (phone || '').trim();
     const cleanAddress = (address || `Via Centrale 1, ${cleanCity}`).trim();
     const cleanInviteCode = (body.inviteCode || body.promoCode || '').trim();
+    const barTrialDays = cleanInviteCode ? 14 : (parseInt(body.trialDays, 10) === 14 ? 7 : (parseInt(body.trialDays, 10) || 7));
 
     if (!normalizedEmail || !cleanBarName) {
       return res.status(400).json({ error: 'Email e Nome del Bar sono campi obbligatori.' });
@@ -434,7 +435,7 @@ export default async function handler(req, res) {
       try {
         const adminUrl = `${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/admin/users/${encodeURIComponent(userId)}`;
         const nowIsoInit = new Date().toISOString();
-        const trialEndIsoInit = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+        const trialEndIsoInit = new Date(Date.now() + barTrialDays * 24 * 60 * 60 * 1000).toISOString();
         const updateBody = {
           user_metadata: {
             account_type: 'bar',
@@ -647,7 +648,7 @@ export default async function handler(req, res) {
     }
 
     const now = new Date();
-    const trialEnd = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+    const trialEnd = new Date(now.getTime() + barTrialDays * 24 * 60 * 60 * 1000);
     const barId = existingBar ? existingBar.id : ('bar_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5));
     const subId = existingBar?.subscription_id || ('sub_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 5));
 
@@ -1096,7 +1097,7 @@ export default async function handler(req, res) {
       duplicateBlocked,
       referrerCode: matchedAffiliate ? matchedAffiliate.code : null,
       trialEnd: trialEnd.toISOString(),
-      trialDaysRemaining: 14,
+      trialDaysRemaining: barTrialDays,
       status: existingBar ? existingBar.status : 'trial'
     });
   } catch (err) {

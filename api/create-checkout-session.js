@@ -29,10 +29,15 @@ export default async function handler(req, res) {
       barName,
       priceId,
       productId,
-      trialDays = 14,
+      inviteCode,
+      promoCode,
+      trialDays,
       successUrl,
       cancelUrl
     } = body;
+
+    const hasInviteCode = Boolean((inviteCode || promoCode || '').trim());
+    const resolvedDefaultTrialDays = hasInviteCode ? 14 : 7;
 
     const targetProductId = productId || process.env.STRIPE_PRODUCT_ID || 'prod_Vba5BUmqo1tdHT';
 
@@ -84,18 +89,21 @@ export default async function handler(req, res) {
 
     // 2. Opzioni Sessione Stripe Checkout
     const parsedTrialDays = parseInt(trialDays, 10);
-    const isTrialEligible = !isNaN(parsedTrialDays) ? parsedTrialDays > 0 : true;
+    const finalTrialDays = !isNaN(parsedTrialDays) ? parsedTrialDays : resolvedDefaultTrialDays;
+    const isTrialEligible = finalTrialDays > 0;
 
     const sessionConfig = {
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: lineItems,
       subscription_data: {
-        ...(isTrialEligible ? { trial_period_days: parsedTrialDays || 14 } : {}),
+        ...(isTrialEligible ? { trial_period_days: finalTrialDays } : {}),
         metadata: {
           bar_id: barId || '',
           user_id: userId || '',
           bar_name: barName || '',
+          invite_code: (inviteCode || promoCode || '').trim(),
+          trial_days: String(finalTrialDays),
           product_id: targetProductId,
           platform: 'BarPilot'
         }
@@ -127,7 +135,7 @@ export default async function handler(req, res) {
             currency: 'eur',
             product_data: {
               name: 'BarPilot Pro',
-              description: 'Abbonamento mensile gestionale bar & ristoranti con 14 giorni di prova gratuita',
+              description: `Abbonamento mensile gestionale bar & ristoranti con ${finalTrialDays} giorni di prova gratuita`,
               images: ['https://www.barpilot.eu/assets/icons/icon-192x192.png']
             },
             unit_amount: 5900,

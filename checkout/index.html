@@ -114,6 +114,14 @@
       }
     }
   </style>
+
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MHS3NHG2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+
 </head>
 <body class="checkout-direct-page">
 
@@ -424,8 +432,11 @@
       const barNameEl = document.getElementById("checkoutProBarName");
       if (barNameEl) barNameEl.textContent = "Abbonamento";
 
-      // Calculate future 14-day date for timeline
-      const futureDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      // Calculate future 7-day (without invite) or 14-day (with invite) date for timeline
+      let pendingRegTrial = null;
+      try { pendingRegTrial = JSON.parse(localStorage.getItem("barpilot_pending_bar_registration") || "null"); } catch (_) {}
+      const checkoutTrialDays = parseInt(bar.trialDays || bar.trial_days || pendingRegTrial?.trialDays || localStorage.getItem("barpilot_trial_days") || "", 10) || ((pendingRegTrial?.inviteCode || pendingRegTrial?.promoCode || bar.inviteCode) ? 14 : 7);
+      const futureDate = new Date(Date.now() + checkoutTrialDays * 24 * 60 * 60 * 1000);
       const futureDateFormatted = futureDate.toLocaleDateString("it-IT", {
         day: "numeric",
         month: "long",

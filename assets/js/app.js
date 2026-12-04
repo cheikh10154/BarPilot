@@ -638,7 +638,8 @@ async function finalizePendingBarRegistrationOnPaymentSuccess(method = "stripe_c
           city: pending.city,
           address: pending.address || `Via Principale, 1 - ${pending.city || "Italia"}`,
           inviteCode: pending.inviteCode || pending.promoCode || null,
-          promoCode: pending.promoCode || pending.inviteCode || null
+          promoCode: pending.promoCode || pending.inviteCode || null,
+          trialDays: pending.trialDays || ((pending.inviteCode || pending.promoCode) ? 14 : 7)
         })
       });
       const regJson = await regRes.json().catch(() => ({}));
@@ -707,7 +708,10 @@ function activateSubscription(method = "google_pay") {
   bar.paymentConfirmed = true;
   bar.subscriptionMethod = method;
   bar.confirmedAt = new Date().toISOString();
-  bar.trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+  const activeTrialDays = typeof getActiveBarTrialTotalDays === "function" ? getActiveBarTrialTotalDays() : 7;
+  bar.trialDays = activeTrialDays;
+  bar.trialDaysRemaining = activeTrialDays;
+  bar.trialEndsAt = new Date(Date.now() + activeTrialDays * 24 * 60 * 60 * 1000).toISOString();
 
   if (window.db) {
     window.db.set("activeBar", bar);
@@ -1139,6 +1143,25 @@ function getRegistrationDate() {
   return regDate;
 }
 
+function getActiveBarTrialTotalDays() {
+  try {
+    const activeBar = window.db ? window.db.get("activeBar") : null;
+    if (activeBar && activeBar.isDemo) return 14;
+    const pending = JSON.parse(localStorage.getItem("barpilot_pending_bar_registration") || "null");
+    const loggedUser = JSON.parse(localStorage.getItem("barpilot_logged_user") || "null");
+    const explicit = parseInt(activeBar?.trialDays || activeBar?.trial_days || pending?.trialDays || loggedUser?.trial_days || localStorage.getItem("barpilot_trial_days") || "", 10);
+    if (!isNaN(explicit) && explicit > 0) return explicit;
+    const hasInvite = Boolean(
+      activeBar?.inviteCode || activeBar?.promoCode || activeBar?.invite_code ||
+      pending?.inviteCode || pending?.promoCode ||
+      loggedUser?.inviteCode || loggedUser?.promoCode || loggedUser?.invite_code
+    );
+    return hasInvite ? 14 : 7;
+  } catch (_) {
+    return 7;
+  }
+}
+
 function getTrialDaysRemaining() {
   try {
     const activeBar = window.db ? window.db.get("activeBar") : null;
@@ -1149,12 +1172,13 @@ function getTrialDaysRemaining() {
     }
   } catch (_) {}
 
+  const totalTrialDays = getActiveBarTrialTotalDays();
   const regDateIso = getRegistrationDate();
   const regTime = new Date(regDateIso).getTime();
   const nowTime = Date.now();
   const diffMs = Math.max(0, nowTime - regTime);
   const elapsedDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const daysRemaining = Math.max(0, 14 - elapsedDays);
+  const daysRemaining = Math.max(0, totalTrialDays - elapsedDays);
   return daysRemaining;
 }
 
@@ -7074,7 +7098,10 @@ function getStripePaymentUrl() {
 function handleStripeCheckoutSubmit() {
   const isFr = window.i18n ? window.i18n.currentLang === "fr" : false;
   if (window.stripePaymentService && typeof window.stripePaymentService.startSubscriptionCheckout === "function") {
-    window.stripePaymentService.startSubscriptionCheckout({ productId: "prod_Vba5BUmqo1tdHT" });
+    window.stripePaymentService.startSubscriptionCheckout({
+      productId: "prod_Vba5BUmqo1tdHT",
+      trialDays: getActiveBarTrialTotalDays()
+    });
     return;
   }
   const customStripeUrl = getStripePaymentUrl();
@@ -8177,20 +8204,32 @@ function openAuthScreen(tab) {
   } catch (_) {}
 }
 
+function updateRegisterTrialButtonText(days) {
+  const btn = document.getElementById("authSubmitBtn");
+  if (!btn || currentAuthMode !== "register") return;
+  const isFr = window.i18n && window.i18n.currentLang === "fr";
+  btn.textContent = isFr
+    ? `🚀 Créer un bar et activer ${days} jours d'essai`
+    : `🚀 Crea un bar e attiva ${days} giorni di prova`;
+}
+
 let partnerCodeVerifyTimer = null;
 function verifyPartnerCodeInput(val) {
   const feedbackEl = document.getElementById("regPromoFeedback");
   if (!feedbackEl) return;
   const code = (val || "").trim().toUpperCase();
   if (!code) {
-    feedbackEl.style.display = "none";
-    feedbackEl.textContent = "";
+    feedbackEl.style.display = "block";
+    feedbackEl.style.color = "#94A3B8";
+    feedbackEl.textContent = "Senza codice invito: 7 giorni gratis · Con codice invito: 14 giorni gratis";
+    updateRegisterTrialButtonText(7);
     return;
   }
   if (code.length < 6) {
     feedbackEl.style.display = "block";
     feedbackEl.style.color = "#94A3B8";
-    feedbackEl.textContent = window.i18n ? window.i18n.t("regPromoCodeLength") : "Inserisci tutti i 6 caratteri del codice partner";
+    feedbackEl.textContent = window.i18n ? window.i18n.t("regPromoCodeLength") : "Inserisci tutti i 6 caratteri del codice partner per avere 14 giorni gratis";
+    updateRegisterTrialButtonText(7);
     return;
   }
   if (partnerCodeVerifyTimer) clearTimeout(partnerCodeVerifyTimer);
@@ -8205,12 +8244,14 @@ function verifyPartnerCodeInput(val) {
       if (data.valid) {
         feedbackEl.style.display = "block";
         feedbackEl.style.color = "#10B981";
-        feedbackEl.textContent = window.i18n ? window.i18n.t("regPromoCodeValid", { code: data.code }) : `✓ Codice partner ${data.code} valido — 14 giorni di prova gratuita inclusi`;
+        feedbackEl.textContent = `✓ Codice invito ${data.code} valido — 14 giorni di prova gratuita sbloccati!`;
+        updateRegisterTrialButtonText(14);
       } else {
         feedbackEl.style.display = "block";
         feedbackEl.style.color = "#F59E0B";
         const notFoundText = window.i18n ? window.i18n.t("regPromoCodeNotFound") : "Codice partner non trovato su Supabase";
         feedbackEl.textContent = data.message || notFoundText;
+        updateRegisterTrialButtonText(7);
       }
     } catch (_) {}
   }, 250);
@@ -8382,9 +8423,16 @@ function switchAuthTab(tab) {
   }
 
   if (submitBtnEmail) {
-    submitBtnEmail.textContent = isRegister
-      ? (window.i18n ? window.i18n.t("submitEmailRegister") : "🚀 Crea un bar e attiva 14 giorni di prova")
-      : (window.i18n ? window.i18n.t("submitEmailLogin") : "Accedi al gestionale");
+    if (isRegister) {
+      const hasRefCode = Boolean((document.getElementById("regPromoCode")?.value || "").trim().length >= 6);
+      const isFr = window.i18n && window.i18n.currentLang === "fr";
+      const regDays = hasRefCode ? 14 : 7;
+      submitBtnEmail.textContent = isFr
+        ? `🚀 Créer un bar et activer ${regDays} jours d'essai`
+        : `🚀 Crea un bar e attiva ${regDays} giorni di prova`;
+    } else {
+      submitBtnEmail.textContent = window.i18n ? window.i18n.t("submitEmailLogin") : "Accedi al gestionale";
+    }
   }
 }
 
@@ -8533,7 +8581,9 @@ async function handleAuthSubmit(e) {
       }
     }
 
-    const trialEndIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+    const trialDays = promoCode ? 14 : 7;
+    const trialEndIso = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
+    try { localStorage.setItem("barpilot_trial_days", String(trialDays)); } catch (_) {}
     const registrationMetadata = {
       account_type: "bar",
       user_type: "bar",
@@ -8560,7 +8610,7 @@ async function handleAuthSubmit(e) {
       barName: barName,
       address: `Via Principale, 1 - ${city}`,
       plan: "BarPilot Pro 59€",
-      trial_days: 14,
+      trial_days: trialDays,
       "Codice invito": promoCode || null,
       "Codice Invito": promoCode || null,
       codice_invito: promoCode || null,
@@ -8615,6 +8665,7 @@ async function handleAuthSubmit(e) {
         address: `Via Principale, 1 - ${city}`,
         inviteCode: promoCode || null,
         promoCode: promoCode || null,
+        trialDays: trialDays,
         registrationMetadata: registrationMetadata,
         createdAt: new Date().toISOString()
       }));
@@ -8649,7 +8700,10 @@ async function handleAuthSubmit(e) {
       avatar: generateInitialAvatar(ownerName),
       plan: "Pro",
       isDemo: false,
-      trialDaysRemaining: 14,
+      inviteCode: promoCode || null,
+      trialDays: trialDays,
+      trial_days: trialDays,
+      trialDaysRemaining: trialDays,
       trial_start_date: supabaseUser?.created_at || new Date().toISOString(),
       created_at: supabaseUser?.created_at || new Date().toISOString(),
       trialEndDate: trialEndIso
