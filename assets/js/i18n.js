@@ -71,11 +71,11 @@ const i18nData = {
     story5Desc: "Monitora margini netti, prodotti più venduti e ricevi suggerimenti intelligenti sulle scorte direttamente dal tuo assistente virtuale di bar management.",
     story5Pill: "📈 +18% di marginalità media stimata",
 
-    storyStartBtn: "Inizia prova gratuita di 14 giorni",
+    storyStartBtn: "Inizia prova gratuita di 7 giorni",
     storyNextBtn: "Avanti",
 
     // Authentication & Registration Page
-    authBadgeTrial: "14 GIORNI DI PROVA GRATUITA INCLUSI",
+    authBadgeTrial: "7 GIORNI DI PROVA GRATUITA INCLUSI",
     authMainTitle: "Entra in BarPilot",
     authMainSub: "Il software di gestione intelligente per bar, pub, caffè e lounge",
     tabLogin: "Accedi",
@@ -109,9 +109,9 @@ const i18nData = {
     smsPlaceholder: "123456",
     resendCode: "Reinvia codice SMS",
     verifyAndLogin: "Verifica e Accedi",
-    submitPhoneRegister: "🚀 Crea Bar con SMS (14 giorni gratis)",
+    submitPhoneRegister: "🚀 Crea Bar con SMS (7 giorni gratis)",
     submitPhoneLogin: "Verifica e Accedi",
-    submitEmailRegister: "🚀 Crea un bar e attiva 14 giorni di prova",
+    submitEmailRegister: "🚀 Crea un bar e attiva 7 giorni di prova",
     submitEmailLogin: "Accedi al gestionale",
     invalidCredentials: "Le credenziali fornite non corrispondono a quelle presenti nei nostri archivi.",
     passwordLabel: "Password o PIN veloce (max 4 cifre)",
@@ -134,7 +134,7 @@ const i18nData = {
     cityLabel: "Città",
     cityPlaceholder: "Es: Roma",
     countryLabel: "Paese",
-    submitRegister: "Crea account e inizia 14 giorni gratis",
+    submitRegister: "Crea account e inizia 7 giorni gratis",
     termsNotice: "Registrandoti accetti i termini di servizio e l'informativa sulla privacy di BarPilot.",
     demoQuickLogin: "Oppure prova subito con credenziali dimostrative",
     demoQuickBtn: "Entra con Bar Centrale (Demo)",
@@ -423,11 +423,11 @@ const i18nData = {
     story5Desc: "Suivez vos marges brutes, vos meilleures ventes et discutez avec l'assistant IA pour optimiser la rentabilité de votre établissement.",
     story5Pill: "📈 +18% de rentabilité moyenne constatée",
 
-    storyStartBtn: "Commencer l'essai gratuit de 14 jours",
+    storyStartBtn: "Commencer l'essai gratuit de 7 jours",
     storyNextBtn: "Suivant",
 
     // Authentication & Registration Page
-    authBadgeTrial: "14 JOURS D'ESSAI GRATUIT INCLUS",
+    authBadgeTrial: "7 JOURS D'ESSAI GRATUIT INCLUS",
     authMainTitle: "Bienvenue sur BarPilot",
     authMainSub: "Le logiciel intelligent tout-en-un pour bars, cafés, pubs et lounges",
     tabLogin: "Connexion",
@@ -446,9 +446,9 @@ const i18nData = {
     smsPlaceholder: "123456",
     resendCode: "Renvoyer code SMS",
     verifyAndLogin: "Vérifier et Accéder",
-    submitPhoneRegister: "🚀 Créer mon bar avec SMS (14 jours d'essai)",
+    submitPhoneRegister: "🚀 Créer mon bar avec SMS (7 jours d'essai)",
     submitPhoneLogin: "Vérifier et Accéder",
-    submitEmailRegister: "🚀 Créer un bar et activer 14 jours d'essai",
+    submitEmailRegister: "🚀 Créer un bar et activer 7 jours d'essai",
     submitEmailLogin: "Accéder à BarPilot",
     invalidCredentials: "Les identifiants fournis ne correspondent à aucun compte enregistré dans nos archives.",
     credChoicePassword: "Mot de passe",
@@ -485,7 +485,7 @@ const i18nData = {
     cityLabel: "Ville",
     cityPlaceholder: "Ex: Rome",
     countryLabel: "Pays",
-    submitRegister: "Créer mon bar et lancer 14 jours d'essai",
+    submitRegister: "Créer mon bar et lancer 7 jours d'essai",
     termsNotice: "En vous inscrivant, vous acceptez les conditions d'utilisation de BarPilot.",
     demoQuickLogin: "Ou testez immédiatement avec un compte de démonstration",
     demoQuickBtn: "Entrer avec Bar Centrale (Démo)",
@@ -788,8 +788,8 @@ window.i18n = {
       const submitBtn = document.getElementById("authSubmitBtn");
       if (submitBtn) {
         submitBtn.textContent = this.currentLang === 'fr' 
-          ? "Créer un bar et activer 14 jours d'essai" 
-          : "🚀 Crea un bar e attiva 14 giorni di prova";
+          ? "Créer un bar et activer 7 jours d'essai" 
+          : "🚀 Crea un bar e attiva 7 giorni di prova";
       }
     }
 
